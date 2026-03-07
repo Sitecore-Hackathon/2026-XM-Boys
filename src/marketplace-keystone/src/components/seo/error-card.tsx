@@ -17,12 +17,37 @@ const contextIcons: Record<
   text: Type,
 };
 
+function getBrandVoiceBadgeColor(
+  score: number
+): "danger" | "warning" | "neutral" {
+  if (score <= 2) return "danger";
+  if (score === 3) return "warning";
+  return "neutral";
+}
+
+function getVisibleBrandVoiceRecommendations(issue: Issue) {
+  const fieldRecommendations = issue.brandGuidance?.fieldRecommendations ?? [];
+  const actionableRecommendations = fieldRecommendations.filter(
+    (field) => !/not applicable/i.test(field.suggestion)
+  );
+
+  const priorityRecommendations = actionableRecommendations.filter(
+    (field) => field.score <= 2
+  );
+  const supportingRecommendations = actionableRecommendations.filter(
+    (field) => field.score === 3
+  );
+
+  return [...priorityRecommendations, ...supportingRecommendations].slice(0, 3);
+}
+
 interface ErrorCardProps {
   issue: Issue;
   isActive: boolean;
   onApply: (issueId: string) => void;
   onIgnore: (issueId: string) => void;
   isApplying?: boolean;
+  canApply?: boolean;
 }
 
 export function ErrorCard({
@@ -31,17 +56,20 @@ export function ErrorCard({
   onApply,
   onIgnore,
   isApplying,
+  canApply = true,
 }: ErrorCardProps) {
   const ContextIcon = contextIcons[issue.contextType] || Code;
+  const isBrandVoiceRecommendation =
+    issue.categoryId === "brandVoice" && Boolean(issue.brandGuidance);
+  const visibleBrandVoiceRecommendations =
+    getVisibleBrandVoiceRecommendations(issue);
 
   return (
     <Card
       style="outline"
       padding="sm"
       className={`relative overflow-hidden gap-0 ${
-        isActive
-          ? "border-border shadow-sm"
-          : "border-border"
+        isActive ? "border-border shadow-sm" : "border-border"
       }`}
     >
       {isActive && (
@@ -52,44 +80,122 @@ export function ErrorCard({
         className="flex flex-col gap-2 px-3 py-3"
         style={{ paddingLeft: isActive ? 16 : 12 }}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-[13px] font-bold text-foreground">
             {issue.title}
           </span>
-          {issue.aiSuggested && (
-            <Badge colorScheme="primary" size="sm">
-              <Sparkles className="size-3" />
-              AI
-            </Badge>
-          )}
+          <div className="flex items-center gap-2">
+            {isBrandVoiceRecommendation && (
+              <Badge colorScheme="primary" size="sm">
+                Recommendation
+              </Badge>
+            )}
+            {isBrandVoiceRecommendation && issue.brandGuidance && (
+              <Badge
+                colorScheme={getBrandVoiceBadgeColor(issue.brandGuidance.score)}
+                size="sm"
+              >
+                {issue.brandGuidance.score}/5
+              </Badge>
+            )}
+            {issue.aiSuggested && (
+              <Badge colorScheme="primary" size="sm">
+                <Sparkles className="size-3" />
+                AI
+              </Badge>
+            )}
+          </div>
         </div>
 
-        {/* Context snippet */}
-        <Card style="filled" padding="sm" className="flex-row items-center gap-2">
-          <ContextIcon className="size-[11px] shrink-0 text-muted-foreground" />
-          <span className="text-[11px] text-muted-foreground truncate">
-            {issue.context}
-          </span>
-        </Card>
+        {isBrandVoiceRecommendation && issue.brandGuidance ? (
+          <>
+            <Card style="filled" padding="sm" className="gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                Why It Matters
+              </span>
+              <p className="text-[12px] leading-relaxed text-foreground">
+                {issue.brandGuidance.reason}
+              </p>
+            </Card>
 
-        {/* Diff view for text replacements */}
-        {issue.originalText && issue.replacementText && (
-          <DiffView
-            originalText={issue.originalText}
-            replacementText={issue.replacementText}
-          />
-        )}
+            <div className="space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                Recommendation
+              </span>
+              <p className="text-[12px] leading-relaxed text-muted-foreground">
+                {issue.brandGuidance.suggestion}
+              </p>
+            </div>
 
-        {/* Suggestion text */}
-        {issue.suggestion && !issue.originalText && (
-          <p className="text-[12px] text-muted-foreground leading-relaxed">
-            {issue.suggestion}
-          </p>
+            {visibleBrandVoiceRecommendations.length > 0 && (
+              <div className="space-y-2">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                  Field Guidance
+                </span>
+                <div className="space-y-2">
+                  {visibleBrandVoiceRecommendations.map(
+                    (recommendation, index) => (
+                      <Card
+                        key={`${recommendation.fieldId}-${index}`}
+                        style="filled"
+                        padding="sm"
+                        className="gap-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-foreground">
+                            Guidance {index + 1}
+                          </span>
+                          <Badge
+                            colorScheme={getBrandVoiceBadgeColor(
+                              recommendation.score
+                            )}
+                            size="sm"
+                          >
+                            {recommendation.score}/5
+                          </Badge>
+                        </div>
+                        <p className="text-[11px] leading-relaxed text-muted-foreground">
+                          {recommendation.reason}
+                        </p>
+                        <p className="text-[11px] leading-relaxed text-foreground/80">
+                          {recommendation.suggestion}
+                        </p>
+                      </Card>
+                    )
+                  )}
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <Card
+              style="filled"
+              padding="sm"
+              className="flex-row items-center gap-2"
+            >
+              <ContextIcon className="size-[11px] shrink-0 text-muted-foreground" />
+              <span className="text-[11px] text-muted-foreground truncate">
+                {issue.context}
+              </span>
+            </Card>
+
+            {issue.originalText && issue.replacementText && (
+              <DiffView
+                originalText={issue.originalText}
+                replacementText={issue.replacementText}
+              />
+            )}
+
+            {issue.suggestion && !issue.originalText && (
+              <p className="text-[12px] text-muted-foreground leading-relaxed">
+                {issue.suggestion}
+              </p>
+            )}
+          </>
         )}
       </div>
 
-      {/* Applying state */}
       {isApplying && (
         <div className="flex items-center justify-center gap-2 border-t border-border bg-primary-bg/50 px-2 py-3">
           <Spinner className="size-3" variant="primary" />
@@ -99,7 +205,6 @@ export function ErrorCard({
         </div>
       )}
 
-      {/* Action bar */}
       {isActive && !isApplying && (
         <div className="flex items-center justify-end gap-2 border-t border-border bg-muted px-2 py-2">
           <Button
@@ -110,23 +215,25 @@ export function ErrorCard({
           >
             Ignore
           </Button>
-          <Button
-            variant="default"
-            colorScheme="primary"
-            size="xs"
-            onClick={() => onApply(issue.id)}
-          >
-            Apply Fix
-            <svg
-              className="size-[10px]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
+          {canApply && (
+            <Button
+              variant="default"
+              colorScheme="primary"
+              size="xs"
+              onClick={() => onApply(issue.id)}
             >
-              <polyline points="9 11 12 14 22 4" />
-            </svg>
-          </Button>
+              Apply Fix
+              <svg
+                className="size-[10px]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+              >
+                <polyline points="9 11 12 14 22 4" />
+              </svg>
+            </Button>
+          )}
         </div>
       )}
     </Card>

@@ -169,34 +169,8 @@ const SeoAnalyzer = () => {
                     ogTitle: merged.ogTitle,
                     ogDescription: merged.ogDescription,
                     ogImage: merged.ogImage,
+                    brandKitId: sitecoreContext.appContext?.brandKitId ?? null,
                 };
-                console.log(
-                    "brandkitId",
-                    sitecoreContext.appContext?.brandKitId
-                );
-                client
-                    ?.mutate("ai.skills.generateBrandReview", {
-                        params: {
-                            query: {
-                                sitecoreContextId,
-                            },
-                            body: {
-                                brandkitId:
-                                    "42cb499b-8b69-4fc9-b531-7a0f8baa2e46",
-                                input: {
-                                    text:
-                                        "Help me to review SEO Best Practices for the following metadata properties: " +
-                                        JSON.stringify(input),
-                                },
-                            },
-                        },
-                    })
-                    .then((data) => {
-                        console.log("generated brand review", data);
-                        Promise.resolve(data.response.text()).then((text) => {
-                            console.log("generated brand review", text);
-                        });
-                    });
 
                 // Update stored values with the merged result
                 currentFieldValues.current = { ...merged };
@@ -204,7 +178,11 @@ const SeoAnalyzer = () => {
                 // Run all analysis via OpenAI
                 const result = await runFullAnalysis(
                     input,
-                    resolvedIssueKeys.current
+                    resolvedIssueKeys.current,
+                    {
+                        client,
+                        sitecoreContextId,
+                    }
                 );
 
                 setScanResult(result);
@@ -459,6 +437,7 @@ const SeoAnalyzer = () => {
                 onIgnore={handleIgnore}
                 onUndo={handleUndo}
                 applyingFixId={applyingFixId}
+                canApply={activeCategory.id !== "brandVoice"}
             />
         );
     }

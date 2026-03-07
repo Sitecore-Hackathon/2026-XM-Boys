@@ -2,6 +2,7 @@
 
 import {
   Search,
+  Palette,
   Accessibility,
   BookOpen,
   Gauge,
@@ -14,6 +15,7 @@ const iconMap: Record<
   React.ComponentType<{ className?: string }>
 > = {
   seo: Search,
+  brandVoice: Palette,
   accessibility: Accessibility,
   readability: BookOpen,
   performance: Gauge,
