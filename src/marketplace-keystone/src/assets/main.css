@@ -113,6 +113,31 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Keystone Design Tokens */
+:root {
+  --ks-primary: #2563EB;
+  --ks-success: #059669;
+  --ks-warning: #D97706;
+  --ks-critical: #DC2626;
+  --ks-surface: #F3F4F6;
+  --ks-border: #E5E7EB;
+  --ks-text: #111827;
+  --ks-muted: #6B7280;
+  --ks-bg: #FFFFFF;
+}
+
+@theme inline {
+  --color-ks-primary: var(--ks-primary);
+  --color-ks-success: var(--ks-success);
+  --color-ks-warning: var(--ks-warning);
+  --color-ks-critical: var(--ks-critical);
+  --color-ks-surface: var(--ks-surface);
+  --color-ks-border: var(--ks-border);
+  --color-ks-text: var(--ks-text);
+  --color-ks-muted: var(--ks-muted);
+  --color-ks-bg: var(--ks-bg);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

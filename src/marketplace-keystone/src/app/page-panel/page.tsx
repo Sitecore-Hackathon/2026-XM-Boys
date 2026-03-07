@@ -1,6 +1,5 @@
 import MarketplaceApplication from "@/components/MarketplaceApplication";
 import SeoAnalyzer from "@/components/SeoAnalyzer";
-import { useSitecoreContext } from "@/context/SitecoreContext";
 import { Suspense } from "react";
 
 function Page() {
