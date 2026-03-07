@@ -14,9 +14,9 @@ Best Marketplace App for Sitecore AI - Build something publishable. Not just a d
 
 **Keystone** is an AI-powered content governance extension for Sitecore XM Cloud that analyzes page metadata in real time and provides actionable recommendations across five categories:
 
--   **SEO Health** — Validates meta titles, descriptions, keywords, and Open Graph fields against best practices. Uses OpenAI to detect issues like keyword stuffing, missing fields, and suboptimal length.
+-   **SEO Health** — Validates meta titles, descriptions, keywords, and Open Graph fields against best practices. It uses OpenAI to detect issues like keyword stuffing, missing fields, and suboptimal length.
 -   **Brand Voice** — Leverages Sitecore's Brand Review API to score page content against your organization's brand kit, surfacing tone-of-voice misalignments, guideline violations, and field-level recommendations.
--   **Accessibility** — Checks for missing OG images, absent titles, and other metadata-level accessibility gaps.
+-   **Accessibility** — Checks for missing OG images, missing titles, and other metadata-level accessibility gaps.
 -   **Readability** — Evaluates title/description quality with rule-based checks plus OpenAI-powered suggestions for clarity and engagement.
 -   **Performance** — Flags suboptimal OG image formats and other metadata-related performance concerns.
 
@@ -27,14 +27,14 @@ Content authors in XM Cloud lack a unified, in-context tool to validate that the
 ### How it works
 
 1. The extension runs as a **Page Panel** inside Sitecore Pages, subscribing to page context changes via the Marketplace SDK.
-2. On scan, it fetches metadata fields (`metadataTitle`, `metadataDescription`, `metadataKeywords`, `ogTitle`, `ogDescription`, `ogImage`) via the **XMC Preview GraphQL API**, plus the rendered page HTML for deeper content analysis.
+2. When a scan runs, it fetches metadata fields (`metadataTitle`, `metadataDescription`, `metadataKeywords`, `ogTitle`, `ogDescription`, `ogImage`) via the **XMC Preview GraphQL API**, plus the rendered page HTML for deeper content analysis.
 3. Two analysis streams run **in parallel**:
     - **OpenAI analysis** (`gpt-4o-mini`, deterministic with `temperature: 0, seed: 42`) evaluates SEO, readability, accessibility, and performance.
     - **Sitecore Brand Review API** (`ai.skills.generateBrandReview`) scores content against the configured brand kit with per-field recommendations.
 4. Results are merged into a unified score (0–100) with categorized, severity-ranked issues. Score penalties: critical = -8, warning = -4, info = -1 (brand voice capped at -6 total).
 5. Authors can drill into each issue, view AI-suggested fixes with diff previews, and click **Apply** — the extension generates a context-aware fix via OpenAI and writes it directly to Sitecore via the **XMC Authoring GraphQL mutation API**.
 6. Resolved/ignored issues are tracked by key (`categoryId::title`) and persist across re-scans on the same page. State auto-resets on page navigation.
-7. A **Fullscreen Extension** provides a two-step setup wizard: save Marketplace credentials, then select a brand kit from the Sitecore Brand Kits API.
+7. A **Fullscreen Extension** provides a two-step setup wizard: save Marketplace credentials, then select a brand kit through the Sitecore Brand Kits API.
 
 ### Architecture
 
@@ -62,11 +62,11 @@ Sitecore XM Cloud (Pages Editor)
             |-- /api/brandkit (Sitecore Brand Kits API)
 ```
 
-## Video link
+## Video Link
 
-[Replace this Video link](https://youtu.be/IJba4eHGaSQ)
+[Video Demo](https://youtu.be/IJba4eHGaSQ)
 
-## Pre-requisites and Dependencies
+## Prerequisites and Dependencies
 
 -   **Sitecore XM Cloud** environment with Pages enabled
 -   **Sitecore Marketplace** app registration (for extension point configuration)
@@ -106,7 +106,7 @@ Create a `.env.local` file in the `src/marketplace-keystone` directory:
 # Required
 OPENAI_API_KEY=your-openai-api-key
 MONGODB_URI=mongodb://localhost:27017
-BACKEND_URL=https://flask-taupe-pi.vercel.app (Python-Backend)
+BACKEND_URL=https://flask-taupe-pi.vercel.app # Python backend
 ```
 
 ### 4. Start the development server
@@ -123,7 +123,7 @@ Configure two extension points in the Sitecore Marketplace portal pointing to yo
 
 | Extension Point          | Route                   | Description                            |
 | ------------------------ | ----------------------- | -------------------------------------- |
-| **Fullscreen Extension** | `/fullscreen-extension` | Tenant credential and brand kit setup  |
+| **Fullscreen Extension** | `/fullscreen-extension` | Tenant credentials and brand kit setup |
 | **Page Panel**           | `/page-panel`           | SEO analysis panel in the Pages editor |
 
 > **Note:** Extension point routes cannot be accessed directly in the browser. They must be invoked within the Sitecore XM Cloud environment through the configured extension points.
@@ -133,7 +133,7 @@ Configure two extension points in the Sitecore Marketplace portal pointing to yo
 After registering the extension points:
 
 1. **Open the Fullscreen Extension** in Sitecore to access the Preferences page.
-2. **Step 1 — Save Credentials:** Enter your Marketplace client ID and client secret. Click "Save and Unlock Brand Kits". The tenant ID is auto-resolved from the app context (`appContext.resourceAccess`). Credentials are persisted in MongoDB.
+2. **Step 1 — Save Credentials:** Enter your Marketplace client ID and client secret. Click "Save and Unlock Brand Kits". The tenant ID is auto-resolved from the app context (`appContext.resourceAccess`). The credentials are persisted in MongoDB.
 3. **Step 2 — Select Brand Kit:** Once credentials are saved, the Brand Kit Selector unlocks. It authenticates with Sitecore OAuth (`client_credentials` grant) and fetches available brand kits from the Sitecore Brand Kits API. Select a brand kit and save — this enables Brand Voice analysis in the Page Panel.
 
 ## Usage instructions
@@ -149,12 +149,12 @@ After registering the extension points:
 
 ### Reviewing issues
 
--   The **Audit Panel** shows all five categories (SEO Health, Brand Voice, Accessibility, Readability, Performance) with issue counts and severity indicators.
+-   The **Audit Panel** shows all five categories (SEO Health, Brand Voice, Accessibility, Readability, and Performance) with issue counts and severity indicators.
 -   Click a category row to drill into the **Issue Detail** view.
 -   Each issue displays:
     -   Severity badge (critical / warning / info)
     -   Context showing the problematic value
-    -   AI-suggested fix with an original vs. replacement diff preview
+    -   An AI-suggested fix with an original-vs.-replacement diff preview
 -   Brand Voice issues additionally show:
     -   Section score (1–5)
     -   Detailed reason and suggestion
@@ -183,7 +183,7 @@ When applying fixes, the extension maps issue titles to Sitecore field names:
 
 ## Comments
 
-**Tech stack:** Next.js 16, React 19, TypeScript, Tailwind CSS 4. UI components use Sitecore Blok (built on shadcn/ui). The project leverages the Sitecore Marketplace SDK for deep integration with XM Cloud's extension point system, GraphQL APIs, and AI services.
+**Tech stack:** Next.js 16, React 19, TypeScript, and Tailwind CSS 4. UI components use Sitecore Blok (built on shadcn/ui). The project leverages the Sitecore Marketplace SDK for deep integration with XM Cloud's extension point system, GraphQL APIs, and AI services.
 
 **API Routes:**
 
@@ -199,28 +199,28 @@ When applying fixes, the extension maps issue titles to Sitecore field names:
 
 ## Marketplace Configuration
 
-You need to create a new Application in App Studio.
+You need to create a new application in App Studio.
 
 -   Deployment URL: https://2026-xm-boys.vercel.app (marketplace-keystone)
 
--   API access: SitecoreAI APIs, AI skills APIs
+-   API access: Sitecore AI APIs, AI Skills APIs
 
--   Extensions Points:
-    -   Full Screen: /fullscreen-extension
-    -   Page Context panel: /page-panel
+-   Extension Points:
+    -   Fullscreen: /fullscreen-extension
+    -   Page Panel: /page-panel
 
 ## Application Configuration
 
-Go to Full-Screen View and following the Wizard.
+Go to the Fullscreen view and follow the wizard.
 
-Step 1: Automation Client Setup Credentials
+Step 1: Set Up Automation Client Credentials
 
-For your XM Cloud Environment add the corresponding Automation CLIENT ID, and CLIENT SECRET. [Documentation](https://api-docs.sitecore.com/sai/sites-api/section/authorization/create-an-automation-client)
+For your XM Cloud environment, add the corresponding Automation Client ID and Client Secret. [Documentation](https://api-docs.sitecore.com/sai/sites-api/section/authorization/create-an-automation-client)
 
-In the Sitecore Cloud Portal, open SitecoreAI Deploy.
-Click Credentials > Environment > Create credentials > Automation.
-Fill out the automation client details, then click Create.
-Copy the client ID and the client secret because you won't be able to view them again in SitecoreAI Deploy. You'll use them to request a JWT.
+In the Sitecore Cloud Portal, open Sitecore AI Deploy.
+Click `Credentials > Environment > Create credentials > Automation`.
+Fill out the automation client details, then click **Create**.
+Copy the client ID and client secret because you won't be able to view them again in Sitecore AI Deploy. You'll use them to request a JWT.
 
 Step 2: Brand Kit Selector
-Finally, choose your Brand from Brank Kit (Sitecore Stream).
+Finally, choose your brand from the Brand Kit selector in Sitecore Stream.
