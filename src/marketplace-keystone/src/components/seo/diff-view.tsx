@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
+import { Card } from "@/components/ui/card";
 
 interface DiffViewProps {
   originalText: string;
@@ -9,14 +10,14 @@ interface DiffViewProps {
 
 export function DiffView({ originalText, replacementText }: DiffViewProps) {
   return (
-    <div className="flex items-center gap-2 rounded border border-ks-border bg-white px-2.5 py-2 mt-1">
-      <span className="rounded-sm bg-red-50 px-1 py-0.5 text-[13px] text-red-700 line-through">
+    <Card style="outline" padding="sm" className="flex-row items-center gap-2 mt-1">
+      <span className="rounded-sm bg-danger-bg px-1 py-0.5 text-[13px] text-danger-fg line-through">
         {originalText}
       </span>
-      <ArrowRight className="size-2 shrink-0 text-ks-muted" />
-      <span className="rounded-sm border border-green-100 bg-green-50 px-1 py-0.5 text-[13px] font-medium text-green-700">
+      <ArrowRight className="size-2 shrink-0 text-muted-foreground" />
+      <span className="rounded-sm border border-success-200 bg-success-bg px-1 py-0.5 text-[13px] font-medium text-success-fg">
         {replacementText}
       </span>
-    </div>
+    </Card>
   );
 }

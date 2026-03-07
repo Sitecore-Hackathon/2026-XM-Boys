@@ -18,5 +18,9 @@
     "lib": "@/lib",
     "hooks": "@/hooks"
   },
-  "registries": {}
+  "registries": {
+    "blok": {
+      "url": "https://blok.sitecore.com/r"
+    }
+  }
 }

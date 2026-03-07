@@ -38,7 +38,8 @@ const ALL_CATEGORIES: CategoryId[] = [
 ];
 
 export async function runAIAnalysis(
-  input: AnalyzerInput
+  input: AnalyzerInput,
+  resolvedIssueKeys?: Set<string>,
 ): Promise<ScanResult> {
   const response = await fetch("/api/analyze", {
     method: "POST",
@@ -51,7 +52,14 @@ export async function runAIAnalysis(
   }
 
   const data = await response.json();
-  const findings: AIFinding[] = data.findings || [];
+  const allFindings: AIFinding[] = data.findings || [];
+
+  // Filter out issues that were already resolved/fixed in this session
+  const findings = resolvedIssueKeys?.size
+    ? allFindings.filter(
+        (f) => !resolvedIssueKeys.has(`${f.categoryId}::${f.title}`)
+      )
+    : allFindings;
 
   // Group by category
   const categoryMap = new Map<CategoryId, AIFinding[]>();

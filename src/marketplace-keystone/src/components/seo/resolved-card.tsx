@@ -1,6 +1,8 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import type { Issue } from "@/types";
 
 interface ResolvedCardProps {
@@ -10,22 +12,25 @@ interface ResolvedCardProps {
 
 export function ResolvedCard({ issue, onUndo }: ResolvedCardProps) {
   return (
-    <div className="flex items-center gap-3 rounded border border-green-100 bg-green-50/30 p-3 opacity-60">
-      <Check className="size-[14px] shrink-0 text-ks-success" />
+    <Card style="outline" padding="sm" className="flex-row items-center gap-3 opacity-60 border-success-200 bg-success-bg/30">
+      <Check className="size-[14px] shrink-0 text-success-fg" />
       <div className="flex flex-col">
-        <span className="text-[12px] font-medium text-ks-text">
+        <span className="text-[12px] font-medium text-foreground">
           {issue.title}
         </span>
-        <span className="text-[11px] text-ks-muted">
+        <span className="text-[11px] text-muted-foreground">
           {issue.resolvedMethod || "Fixed"}
         </span>
       </div>
-      <button
+      <Button
+        variant="link"
+        colorScheme="neutral"
+        size="xs"
         onClick={() => onUndo(issue.id)}
-        className="ml-auto text-[12px] text-ks-muted underline transition-colors hover:text-ks-text"
+        className="ml-auto"
       >
         Undo
-      </button>
-    </div>
+      </Button>
+    </Card>
   );
 }

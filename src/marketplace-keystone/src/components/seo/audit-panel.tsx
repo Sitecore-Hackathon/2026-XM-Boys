@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { ScoreRing } from "./score-ring";
 import { CategoryRow } from "./category-row";
+import { Button } from "@/components/ui/button";
 import type { ScanResult, CategoryId } from "@/types";
 
 interface AuditPanelProps {
@@ -24,21 +25,21 @@ export function AuditPanel({
   );
 
   return (
-    <div className="flex h-full w-full flex-col bg-white">
+    <div className="flex h-full w-full flex-col bg-background">
       {/* Header */}
-      <div className="flex h-12 items-center justify-between border-b border-ks-border px-4">
+      <div className="flex h-12 items-center justify-between border-b border-border px-4">
         <div className="flex items-center gap-2">
-          <div className="flex size-6 items-center justify-center rounded-sm bg-ks-primary shadow-sm">
-            <span className="text-[10px] font-bold text-white">K</span>
+          <div className="flex size-6 items-center justify-center rounded-sm bg-primary shadow-sm">
+            <span className="text-[10px] font-bold text-inverse-text">K</span>
           </div>
-          <span className="text-sm font-bold tracking-tight text-ks-text">
+          <span className="text-sm font-bold tracking-tight text-foreground">
             KEYSTONE
           </span>
         </div>
       </div>
 
       {/* Score Section */}
-      <div className="flex flex-col items-center border-b border-ks-border bg-gradient-to-b from-white to-ks-surface/30 px-6 pb-8 pt-8">
+      <div className="flex flex-col items-center border-b border-border bg-linear-to-b from-background to-muted/30 px-6 pb-8 pt-8">
         <ScoreRing score={scanResult.score} />
       </div>
 
@@ -60,24 +61,24 @@ export function AuditPanel({
       </div>
 
       {/* Footer */}
-      <div className="border-t border-ks-border bg-ks-surface/30 px-4 pb-4 pt-4 space-y-3">
-        <button
-          className="flex w-full items-center justify-center gap-2 rounded border border-ks-border bg-white px-4 py-2 text-ks-text shadow-sm transition-colors hover:bg-ks-surface disabled:opacity-50"
+      <div className="border-t border-border bg-muted/30 px-4 pb-4 pt-4 space-y-3">
+        <Button
+          variant="outline"
+          colorScheme="neutral"
+          className="w-full"
           onClick={onRunScan}
           disabled={isScanning}
         >
           <RefreshCw
             className={`size-[11px] ${isScanning ? "animate-spin" : ""}`}
           />
-          <span className="text-[13px] font-medium">
-            {isScanning ? "Scanning..." : "Run Full Scan"}
-          </span>
-        </button>
+          {isScanning ? "Scanning..." : "Run Full Scan"}
+        </Button>
         <div className="flex items-center justify-between px-1">
-          <span className="text-[10px] text-ks-muted">
+          <span className="text-[10px] text-muted-foreground">
             Last scan: {scanResult.lastScanAt}
           </span>
-          <span className="text-[10px] text-ks-muted">
+          <span className="text-[10px] text-muted-foreground">
             {scanResult.totalIssues} issues found
           </span>
         </div>

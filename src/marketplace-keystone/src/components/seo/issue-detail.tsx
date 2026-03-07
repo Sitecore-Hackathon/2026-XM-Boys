@@ -3,6 +3,9 @@
 import { ArrowLeft } from "lucide-react";
 import { ErrorCard } from "./error-card";
 import { ResolvedCard } from "./resolved-card";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import type { Category } from "@/types";
 
 interface IssueDetailProps {
@@ -31,37 +34,37 @@ export function IssueDetail({
   const hasCritical = unresolvedIssues.some((i) => i.severity === "critical");
 
   return (
-    <div className="flex h-full w-full flex-col bg-white">
+    <div className="flex h-full w-full flex-col bg-background">
       {/* Header */}
-      <div className="border-b border-ks-border">
+      <div className="border-b border-border">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
-            <button
+            <Button
+              variant="ghost"
+              colorScheme="neutral"
+              size="icon-xs"
               onClick={onBack}
-              className="rounded p-1 transition-colors hover:bg-ks-surface"
             >
-              <ArrowLeft className="size-[13px] text-ks-muted" />
-            </button>
+              <ArrowLeft className="size-[13px]" />
+            </Button>
             <div className="flex items-center gap-2">
-              <div className="flex size-5 items-center justify-center rounded-sm bg-ks-primary shadow-sm">
-                <span className="text-[8px] font-bold text-white">K</span>
+              <div className="flex size-5 items-center justify-center rounded-sm bg-primary shadow-sm">
+                <span className="text-[8px] font-bold text-inverse-text">K</span>
               </div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-ks-text">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
                 {category.label}
               </span>
             </div>
           </div>
-          <span className="text-[12px] text-ks-muted">
+          <span className="text-[12px] text-muted-foreground">
             {resolvedIssues}/{totalIssues} Resolved
           </span>
         </div>
         {/* Progress bar */}
-        <div className="h-1 w-full bg-ks-surface">
-          <div
-            className="h-full bg-ks-success transition-all duration-500"
-            style={{ width: `${progressPercent}%` }}
-          />
-        </div>
+        <Progress
+          value={progressPercent}
+          className="h-1 rounded-none [&_[data-slot=progress-indicator]]:bg-success"
+        />
       </div>
 
       {/* Body */}
@@ -69,27 +72,12 @@ export function IssueDetail({
         <div className="flex flex-col gap-4 p-4">
           {/* Critical banner */}
           {hasCritical && (
-            <div className="flex gap-3 rounded border border-red-100 bg-red-50 p-3">
-              <svg
-                className="size-[15px] shrink-0 text-ks-critical mt-0.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="12" />
-                <line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
-              <div className="flex flex-col">
-                <span className="text-[13px] font-semibold text-ks-critical">
-                  Critical Errors Found
-                </span>
-                <span className="text-[12px] text-ks-critical/90">
-                  These issues should be resolved before publishing.
-                </span>
-              </div>
-            </div>
+            <Alert variant="danger">
+              <AlertTitle>Critical Errors Found</AlertTitle>
+              <AlertDescription>
+                These issues should be resolved before publishing.
+              </AlertDescription>
+            </Alert>
           )}
 
           {/* Unresolved issues */}
@@ -108,11 +96,11 @@ export function IssueDetail({
           {resolved.length > 0 && (
             <>
               <div className="flex items-center gap-2 py-2 opacity-60">
-                <div className="h-px flex-1 bg-ks-border" />
-                <span className="text-[11px] font-bold uppercase text-ks-muted">
+                <div className="h-px flex-1 bg-border" />
+                <span className="text-[11px] font-bold uppercase text-muted-foreground">
                   Resolved
                 </span>
-                <div className="h-px flex-1 bg-ks-border" />
+                <div className="h-px flex-1 bg-border" />
               </div>
               {resolved.map((issue) => (
                 <ResolvedCard
@@ -127,7 +115,7 @@ export function IssueDetail({
           {/* All clear */}
           {unresolvedIssues.length === 0 && resolved.length === 0 && (
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <span className="text-[13px] font-medium text-ks-muted">
+              <span className="text-[13px] font-medium text-muted-foreground">
                 No issues found in this category
               </span>
             </div>
@@ -136,14 +124,16 @@ export function IssueDetail({
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between border-t border-ks-border bg-ks-surface px-4 py-3">
-        <button
+      <div className="flex items-center justify-between border-t border-border bg-muted px-4 py-3">
+        <Button
+          variant="link"
+          colorScheme="neutral"
+          size="xs"
           onClick={onBack}
-          className="text-[12px] font-medium text-ks-muted transition-colors hover:text-ks-text"
         >
           Back to Overview
-        </button>
-        <span className="text-[11px] text-ks-muted">
+        </Button>
+        <span className="text-[11px] text-muted-foreground">
           {unresolvedIssues.length} ISSUES REMAINING
         </span>
       </div>

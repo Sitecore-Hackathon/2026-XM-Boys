@@ -2,6 +2,8 @@
 
 import { ExtendedUserInfo, SitecoreContext } from "@/context/SitecoreContext";
 import { useMarketplaceClient } from "@/hooks/useMarketplaceClient";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
 import {
     ApplicationContext,
     PagesContext,
@@ -54,17 +56,15 @@ const MarketplaceApplication = ({
     // Show error message if any API call failed
     if (apiError) {
         return (
-            <div className="flex flex-col items-center justify-center h-screen">
-                <div className="text-center p-6 bg-red-50 border border-red-200 rounded-lg">
-                    <h2 className="text-xl font-semibold text-red-800 mb-2">
-                        Application Loading Error
-                    </h2>
-                    <p className="text-red-600">
+            <div className="flex flex-col items-center justify-center h-screen p-6">
+                <Alert variant="danger" className="max-w-md">
+                    <AlertTitle>Application Loading Error</AlertTitle>
+                    <AlertDescription>
                         There was a problem loading your Application. Please try
                         refreshing the page or contact support if the issue
                         persists.
-                    </p>
-                </div>
+                    </AlertDescription>
+                </Alert>
             </div>
         );
     }
@@ -74,15 +74,11 @@ const MarketplaceApplication = ({
             value={{ appContext, pagesContext, userInfo }}
         >
             {isLoading && (
-                <div className="flex flex-col items-center justify-center h-screen">
-                    <div className="text-center p-6 bg-gray-50 border border-gray-200 rounded-lg">
-                        <h2 className="text-xl font-semibold text-gray-800 mb-2">
-                            Loading Application...
-                        </h2>
-                        <p className="text-gray-600">
-                            Please wait while we load your Application.
-                        </p>
-                    </div>
+                <div className="flex flex-col items-center justify-center h-screen gap-3">
+                    <Spinner className="size-6" />
+                    <p className="text-muted-foreground">
+                        Please wait while we load your Application.
+                    </p>
                 </div>
             )}
             {!isLoading && children}

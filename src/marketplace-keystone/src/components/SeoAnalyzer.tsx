@@ -8,6 +8,7 @@ import type { ScanResult, CategoryId, ViewState, Issue } from "@/types";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { AuditPanel } from "./seo/audit-panel";
 import { IssueDetail } from "./seo/issue-detail";
+import { Spinner } from "@/components/ui/spinner";
 import { Field } from "@sitecore-content-sdk/core/layout";
 
 type MetadataFields = {
@@ -51,6 +52,9 @@ const SeoAnalyzer = () => {
 
     // Store current field values for AI fix context
     const currentFieldValues = useRef<Record<string, string>>({});
+
+    // Track resolved issues across re-scans (keyed by "categoryId::title")
+    const resolvedIssueKeys = useRef<Set<string>>(new Set());
 
     const fetchAndScan = useCallback(() => {
         if (!client) return;
@@ -103,32 +107,45 @@ const SeoAnalyzer = () => {
                 const metadataFields = data.data?.data
                     ?.item as unknown as MetadataFields;
 
-                const input: AnalyzerInput = {
-                    html: "",
-                    text: "",
-                    title: getFieldValue(metadataFields?.metaTitle),
-                    metaDescription: getFieldValue(
-                        metadataFields?.metaDescription
-                    ),
+                // Fetch values from preview, then overlay any local fixes
+                // (preview API may return stale data before authoring writes propagate)
+                const fetched = {
+                    metaTitle: getFieldValue(metadataFields?.metaTitle),
+                    metaDescription: getFieldValue(metadataFields?.metaDescription),
                     metaKeywords: getFieldValue(metadataFields?.metaKeywords),
                     ogTitle: getFieldValue(metadataFields?.ogTitle),
-                    ogDescription: getFieldValue(
-                        metadataFields?.ogDescription
-                    ),
+                    ogDescription: getFieldValue(metadataFields?.ogDescription),
                     ogImage: getFieldValue(metadataFields?.ogImage),
                 };
 
-                // Store for AI fix context
-                currentFieldValues.current = {
-                    metaTitle: input.title || "",
-                    metaDescription: input.metaDescription || "",
-                    metaKeywords: input.metaKeywords || "",
-                    ogTitle: input.ogTitle || "",
-                    ogDescription: input.ogDescription || "",
-                    ogImage: input.ogImage || "",
+                // Merge: local fixes take precedence over stale preview data
+                const merged = { ...fetched };
+                const localFixes = currentFieldValues.current;
+                if (localFixes.metaTitle) merged.metaTitle = localFixes.metaTitle;
+                if (localFixes.metaDescription) merged.metaDescription = localFixes.metaDescription;
+                if (localFixes.metaKeywords) merged.metaKeywords = localFixes.metaKeywords;
+                if (localFixes.ogTitle) merged.ogTitle = localFixes.ogTitle;
+                if (localFixes.ogDescription) merged.ogDescription = localFixes.ogDescription;
+                if (localFixes.ogImage) merged.ogImage = localFixes.ogImage;
+
+                const input: AnalyzerInput = {
+                    html: "",
+                    text: "",
+                    title: merged.metaTitle,
+                    metaDescription: merged.metaDescription,
+                    metaKeywords: merged.metaKeywords,
+                    ogTitle: merged.ogTitle,
+                    ogDescription: merged.ogDescription,
+                    ogImage: merged.ogImage,
                 };
 
-                const result = await runAIAnalysis(input);
+                // Update stored values with the merged result
+                currentFieldValues.current = { ...merged };
+
+                const result = await runAIAnalysis(
+                    input,
+                    resolvedIssueKeys.current,
+                );
                 setScanResult(result);
             })
             .catch((error) => {
@@ -202,6 +219,18 @@ const SeoAnalyzer = () => {
         (issueId: string, method: string) => {
             setScanResult((prev) => {
                 if (!prev) return prev;
+
+                // Track resolved issue key so re-scans skip it
+                for (const cat of prev.categories) {
+                    const issue = cat.issues.find((i) => i.id === issueId);
+                    if (issue) {
+                        resolvedIssueKeys.current.add(
+                            `${issue.categoryId}::${issue.title}`
+                        );
+                        break;
+                    }
+                }
+
                 const newCategories = prev.categories.map((cat) => ({
                     ...cat,
                     issues: cat.issues.map((issue) =>
@@ -292,6 +321,18 @@ const SeoAnalyzer = () => {
     const handleUndo = useCallback((issueId: string) => {
         setScanResult((prev) => {
             if (!prev) return prev;
+
+            // Remove from resolved keys so re-scans can flag it again
+            for (const cat of prev.categories) {
+                const issue = cat.issues.find((i) => i.id === issueId);
+                if (issue) {
+                    resolvedIssueKeys.current.delete(
+                        `${issue.categoryId}::${issue.title}`
+                    );
+                    break;
+                }
+            }
+
             const newCategories = prev.categories.map((cat) => ({
                 ...cat,
                 issues: cat.issues.map((issue) =>
@@ -318,14 +359,15 @@ const SeoAnalyzer = () => {
     // Loading state
     if (!scanResult) {
         return (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-white p-8">
-                <div className="flex size-8 items-center justify-center rounded-sm bg-ks-primary shadow-sm">
-                    <span className="text-[12px] font-bold text-white">K</span>
+            <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-background p-8">
+                <div className="flex size-8 items-center justify-center rounded-sm bg-primary shadow-sm">
+                    <span className="text-[12px] font-bold text-inverse-text">K</span>
                 </div>
-                <span className="text-sm font-bold text-ks-text">
+                <span className="text-sm font-bold text-foreground">
                     KEYSTONE
                 </span>
-                <span className="text-[12px] text-ks-muted">
+                <Spinner className="size-5" />
+                <span className="text-[12px] text-muted-foreground">
                     {isScanning
                         ? "Analyzing page..."
                         : "Waiting for connection..."}

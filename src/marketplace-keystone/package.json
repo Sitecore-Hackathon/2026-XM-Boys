@@ -8,6 +8,11 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@mdi/js": "^7.4.47",
+    "@radix-ui/react-accordion": "^1.2.12",
+    "@radix-ui/react-progress": "^1.1.8",
+    "@radix-ui/react-slot": "^1.2.4",
+    "@radix-ui/react-tooltip": "^1.2.8",
     "@sitecore-content-sdk/core": "^1.5.1",
     "@sitecore-marketplace-sdk/ai": "^0.1.0",
     "@sitecore-marketplace-sdk/client": "^0.3.2",

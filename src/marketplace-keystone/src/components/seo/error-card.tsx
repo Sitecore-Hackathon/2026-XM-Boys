@@ -1,7 +1,11 @@
 "use client";
 
-import { Image, Type, Code, Sparkles, Loader2 } from "lucide-react";
+import { Image, Type, Code, Sparkles } from "lucide-react";
 import { DiffView } from "./diff-view";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 import type { Issue } from "@/types";
 
 const contextIcons: Record<
@@ -31,15 +35,17 @@ export function ErrorCard({
   const ContextIcon = contextIcons[issue.contextType] || Code;
 
   return (
-    <div
-      className={`relative overflow-hidden rounded border bg-white transition-shadow ${
+    <Card
+      style="outline"
+      padding="sm"
+      className={`relative overflow-hidden gap-0 ${
         isActive
-          ? "border-ks-border shadow-[0px_0px_0px_1px_rgba(37,99,235,0.1),0px_1px_2px_0px_rgba(0,0,0,0.05)]"
-          : "border-ks-border"
+          ? "border-border shadow-sm"
+          : "border-border"
       }`}
     >
       {isActive && (
-        <div className="absolute left-0 top-0 bottom-0 w-1 bg-ks-critical" />
+        <div className="absolute left-0 top-0 bottom-0 w-1 bg-danger" />
       )}
 
       <div
@@ -48,24 +54,24 @@ export function ErrorCard({
       >
         {/* Header */}
         <div className="flex items-center justify-between">
-          <span className="text-[13px] font-bold text-ks-text">
+          <span className="text-[13px] font-bold text-foreground">
             {issue.title}
           </span>
           {issue.aiSuggested && (
-            <div className="flex items-center gap-1 rounded-full bg-ks-primary/10 px-2 py-0.5">
-              <Sparkles className="size-3 text-ks-primary" />
-              <span className="text-[10px] font-medium text-ks-primary">AI</span>
-            </div>
+            <Badge colorScheme="primary" size="sm">
+              <Sparkles className="size-3" />
+              AI
+            </Badge>
           )}
         </div>
 
         {/* Context snippet */}
-        <div className="flex items-center gap-2 rounded border border-ks-border bg-ks-surface px-2.5 py-[7px]">
-          <ContextIcon className="size-[11px] shrink-0 text-ks-muted" />
-          <span className="text-[11px] text-ks-muted truncate">
+        <Card style="filled" padding="sm" className="flex-row items-center gap-2">
+          <ContextIcon className="size-[11px] shrink-0 text-muted-foreground" />
+          <span className="text-[11px] text-muted-foreground truncate">
             {issue.context}
           </span>
-        </div>
+        </Card>
 
         {/* Diff view for text replacements */}
         {issue.originalText && issue.replacementText && (
@@ -77,7 +83,7 @@ export function ErrorCard({
 
         {/* Suggestion text */}
         {issue.suggestion && !issue.originalText && (
-          <p className="text-[12px] text-ks-muted leading-relaxed">
+          <p className="text-[12px] text-muted-foreground leading-relaxed">
             {issue.suggestion}
           </p>
         )}
@@ -85,9 +91,9 @@ export function ErrorCard({
 
       {/* Applying state */}
       {isApplying && (
-        <div className="flex items-center justify-center gap-2 border-t border-ks-border bg-ks-primary/5 px-2 py-3">
-          <Loader2 className="size-3 animate-spin text-ks-primary" />
-          <span className="text-[12px] font-medium text-ks-primary">
+        <div className="flex items-center justify-center gap-2 border-t border-border bg-primary-bg/50 px-2 py-3">
+          <Spinner className="size-3" variant="primary" />
+          <span className="text-[12px] font-medium text-primary-fg">
             Generating fix...
           </span>
         </div>
@@ -95,18 +101,22 @@ export function ErrorCard({
 
       {/* Action bar */}
       {isActive && !isApplying && (
-        <div className="flex items-center justify-end gap-2 border-t border-ks-border bg-ks-surface px-2 py-2">
-          <button
+        <div className="flex items-center justify-end gap-2 border-t border-border bg-muted px-2 py-2">
+          <Button
+            variant="ghost"
+            colorScheme="neutral"
+            size="xs"
             onClick={() => onIgnore(issue.id)}
-            className="rounded px-3 py-1.5 text-[12px] font-medium text-ks-muted transition-colors hover:bg-ks-border/50"
           >
             Ignore
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="default"
+            colorScheme="primary"
+            size="xs"
             onClick={() => onApply(issue.id)}
-            className="flex items-center gap-1.5 rounded bg-ks-primary px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-ks-primary/90"
           >
-            <span>Apply Fix</span>
+            Apply Fix
             <svg
               className="size-[10px]"
               viewBox="0 0 24 24"
@@ -116,9 +126,9 @@ export function ErrorCard({
             >
               <polyline points="9 11 12 14 22 4" />
             </svg>
-          </button>
+          </Button>
         </div>
       )}
-    </div>
+    </Card>
   );
 }
