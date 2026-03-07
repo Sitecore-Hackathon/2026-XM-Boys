@@ -78,7 +78,7 @@ const SeoAnalyzer = () => {
         }
     }, [currentPageId]);
 
-    const fetchAndScan = useCallback(() => {
+    const fetchAndScan = useCallback(async () => {
         if (!client || isScanningRef.current) return;
 
         isScanningRef.current = true;
@@ -88,6 +88,13 @@ const SeoAnalyzer = () => {
             ?.resourceAccess?.[0]?.context.preview as string;
 
         // Fetch metadata and all item fields via preview GraphQL
+        const brandKitId = await fetch(
+            `/api/brandkit/retrieved?tenantId=${sitecoreContext.appContext?.resourceAccess?.[0]?.tenantId}`
+        )
+            .then((response) => response.json())
+            .then((data) => {
+                return data.data?.brandKitId ?? null;
+            });
         client
             .mutate("xmc.preview.graphql", {
                 params: {
@@ -169,12 +176,11 @@ const SeoAnalyzer = () => {
                     ogTitle: merged.ogTitle,
                     ogDescription: merged.ogDescription,
                     ogImage: merged.ogImage,
-                    brandKitId: sitecoreContext.appContext?.brandKitId ?? null,
                 };
 
                 // Update stored values with the merged result
                 currentFieldValues.current = { ...merged };
-
+                console.log("brandKitId", brandKitId);
                 // Run all analysis via OpenAI
                 const result = await runFullAnalysis(
                     input,
@@ -182,7 +188,8 @@ const SeoAnalyzer = () => {
                     {
                         client,
                         sitecoreContextId,
-                    }
+                    },
+                    brandKitId
                 );
 
                 setScanResult(result);

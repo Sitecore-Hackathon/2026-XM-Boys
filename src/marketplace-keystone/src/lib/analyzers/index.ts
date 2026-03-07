@@ -46,8 +46,6 @@ interface BrandReviewResponse {
     reviews?: BrandSectionReview[];
 }
 
-const HARDCODED_BRAND_KIT_ID = "42cb499b-8b69-4fc9-b531-7a0f8baa2e46";
-
 const BRAND_RECOMMENDATION_TITLES = [
     {
         title: "Digital Mandatories and Inclusion",
@@ -259,21 +257,18 @@ function parseBrandReviewResponse(
         if (parsedData && typeof parsedData === "object") {
             if (
                 "reviews" in parsedData &&
-                Array.isArray(
-                    (parsedData as BrandReviewResponse).reviews
-                )
+                Array.isArray((parsedData as BrandReviewResponse).reviews)
             ) {
                 return parsedData as BrandReviewResponse;
             }
 
             if (
                 "data" in parsedData &&
-                Array.isArray(
-                    (parsedData as { data?: unknown }).data
-                )
+                Array.isArray((parsedData as { data?: unknown }).data)
             ) {
                 return {
-                    reviews: (parsedData as { data: BrandSectionReview[] }).data,
+                    reviews: (parsedData as { data: BrandSectionReview[] })
+                        .data,
                 };
             }
         }
@@ -316,10 +311,9 @@ function parseBrandReviewResponse(
 async function runBrandGuidelinesAnalysis(
     input: AnalyzerInput,
     resolvedIssueKeys: Set<string>,
-    dependencies: AnalysisDependencies
+    dependencies: AnalysisDependencies,
+    brandKitId: string
 ): Promise<Issue[]> {
-    const brandKitId = HARDCODED_BRAND_KIT_ID;
-
     if (!dependencies.client || !dependencies.sitecoreContextId) {
         return filterResolvedIssues(
             [
@@ -443,11 +437,17 @@ async function runAIAnalysis(
 export async function runFullAnalysis(
     input: AnalyzerInput,
     resolvedIssueKeys: Set<string>,
-    dependencies: AnalysisDependencies = {}
+    dependencies: AnalysisDependencies = {},
+    brandKitId: string
 ): Promise<ScanResult> {
     const [aiResult, brandVoiceIssues] = await Promise.all([
         runAIAnalysis(input, resolvedIssueKeys),
-        runBrandGuidelinesAnalysis(input, resolvedIssueKeys, dependencies),
+        runBrandGuidelinesAnalysis(
+            input,
+            resolvedIssueKeys,
+            dependencies,
+            brandKitId
+        ),
     ]);
 
     const categoryIssues: Record<CategoryId, Issue[]> = {
@@ -470,7 +470,8 @@ export async function runFullAnalysis(
     for (const category of categories) {
         for (const issue of category.issues) {
             if (category.id === "brandVoice") {
-                brandVoicePenalty += BRAND_VOICE_SCORE_PENALTIES[issue.severity];
+                brandVoicePenalty +=
+                    BRAND_VOICE_SCORE_PENALTIES[issue.severity];
                 continue;
             }
 
