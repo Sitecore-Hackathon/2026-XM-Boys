@@ -43,6 +43,8 @@ const SeoAnalyzer = () => {
     const { client } = useMarketplaceClient();
     const sitecoreContext = useSitecoreContext();
 
+    const pageTitle = sitecoreContext.pagesContext?.pageInfo?.displayName;
+
     const [view, setView] = useState<ViewState>("overview");
     const [activeCategoryId, setActiveCategoryId] = useState<CategoryId | null>(
         null
@@ -405,7 +407,7 @@ const SeoAnalyzer = () => {
                     className="size-8"
                 />
                 <span className="text-sm font-bold text-foreground">
-                    KEYSTONE
+                    KEYSTONE - {pageTitle}
                 </span>
                 <Spinner className="size-5" />
                 <span className="text-[12px] text-muted-foreground">
