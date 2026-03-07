@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import {
     getTenantCredentials,
+    saveTenantBrandKit,
     saveTenantCredentials,
 } from "@/lib/services/mongodb";
 
@@ -9,6 +10,8 @@ type TenantCredentialsPayload = {
     tenantId?: string;
     clientId?: string;
     clientSecret?: string;
+    brandKitId?: string;
+    brandKitName?: string;
 };
 
 function getValidatedTenantId(tenantId: string | null) {
@@ -72,6 +75,39 @@ export async function POST(request: Request) {
 
         return NextResponse.json(
             { error: "Failed to save tenant credentials" },
+            { status: 500 }
+        );
+    }
+}
+
+export async function PATCH(request: Request) {
+    try {
+        const body = (await request.json()) as TenantCredentialsPayload;
+        const tenantId = body.tenantId?.trim();
+        const brandKitId = body.brandKitId?.trim();
+        const brandKitName = body.brandKitName?.trim();
+
+        if (!tenantId || !brandKitId) {
+            return NextResponse.json(
+                {
+                    error: "tenantId and brandKitId are required",
+                },
+                { status: 400 }
+            );
+        }
+
+        const tenantCredentials = await saveTenantBrandKit({
+            tenantId,
+            brandKitId,
+            brandKitName,
+        });
+
+        return NextResponse.json({ data: tenantCredentials });
+    } catch (error) {
+        console.error("Error saving tenant brand kit:", error);
+
+        return NextResponse.json(
+            { error: "Failed to save tenant brand kit" },
             { status: 500 }
         );
     }

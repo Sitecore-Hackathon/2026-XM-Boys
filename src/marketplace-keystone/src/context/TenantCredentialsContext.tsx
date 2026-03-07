@@ -15,6 +15,8 @@ type TenantCredentials = {
     tenantId: string | null;
     clientId: string;
     clientSecret: string;
+    brandKitId: string | null;
+    brandKitName: string | null;
     isConfigured: boolean;
 };
 
@@ -23,6 +25,8 @@ type TenantCredentialsResponse = {
         tenantId: string;
         clientId: string;
         clientSecret: string;
+        brandKitId?: string | null;
+        brandKitName?: string | null;
     } | null;
     error?: string;
 };
@@ -64,6 +68,8 @@ export function TenantCredentialsProvider({
     const tenantId = useMemo(() => resolveTenantId(appContext), [appContext]);
     const [clientId, setClientId] = useState("");
     const [clientSecret, setClientSecret] = useState("");
+    const [brandKitId, setBrandKitId] = useState<string | null>(null);
+    const [brandKitName, setBrandKitName] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -78,6 +84,8 @@ export function TenantCredentialsProvider({
         if (!tenantId) {
             setClientId("");
             setClientSecret("");
+            setBrandKitId(null);
+            setBrandKitName(null);
             setIsLoading(false);
             setError("We could not determine the current Sitecore tenant.");
             return;
@@ -107,6 +115,8 @@ export function TenantCredentialsProvider({
 
             setClientId(payload.data?.clientId ?? "");
             setClientSecret(payload.data?.clientSecret ?? "");
+            setBrandKitId(payload.data?.brandKitId ?? null);
+            setBrandKitName(payload.data?.brandKitName ?? null);
         } catch (loadError) {
             setError(
                 loadError instanceof Error
@@ -157,6 +167,8 @@ export function TenantCredentialsProvider({
 
                 setClientId(payload.data?.clientId ?? "");
                 setClientSecret(payload.data?.clientSecret ?? "");
+                setBrandKitId(payload.data?.brandKitId ?? null);
+                setBrandKitName(payload.data?.brandKitName ?? null);
                 setSuccessMessage(
                     "Credentials saved successfully. Brand kit selection is now unlocked."
                 );
@@ -182,9 +194,11 @@ export function TenantCredentialsProvider({
             tenantId,
             clientId,
             clientSecret,
+            brandKitId,
+            brandKitName,
             isConfigured: Boolean(clientId && clientSecret),
         }),
-        [tenantId, clientId, clientSecret]
+        [tenantId, clientId, clientSecret, brandKitId, brandKitName]
     );
 
     const value = useMemo(

@@ -6,6 +6,8 @@ export interface TenantCredentials {
     tenantId: string;
     clientId: string;
     clientSecret: string;
+    brandKitId?: string | null;
+    brandKitName?: string | null;
 }
 
 const TENANT_CREDENTIALS_COLLECTION = "tenant-credentials";
@@ -83,6 +85,66 @@ export async function saveTenantCredentials(
             { upsert: true }
         );
 
-        return tenantCredentials;
+        const savedTenantCredentials = await getTenantCredentialsCollection(
+            db
+        ).findOne(
+            { tenantId: tenantCredentials.tenantId },
+            {
+                projection: {
+                    _id: 0,
+                },
+            }
+        );
+
+        if (!savedTenantCredentials) {
+            throw new Error("Failed to load saved tenant credentials");
+        }
+
+        return savedTenantCredentials;
+    });
+}
+
+export async function saveTenantBrandKit({
+    tenantId,
+    brandKitId,
+    brandKitName,
+}: {
+    tenantId: string;
+    brandKitId: string;
+    brandKitName?: string | null;
+}): Promise<TenantCredentials> {
+    return withMongoSession(async (db) => {
+        const result = await getTenantCredentialsCollection(db).updateOne(
+            { tenantId },
+            {
+                $set: {
+                    brandKitId,
+                    brandKitName: brandKitName ?? null,
+                },
+            }
+        );
+
+        if (result.matchedCount === 0) {
+            throw new Error(
+                "Tenant credentials must be saved before assigning a brand kit"
+            );
+        }
+
+        const savedTenantCredentials = await getTenantCredentialsCollection(
+            db
+        ).findOne(
+            { tenantId },
+            {
+                projection: {
+                    _id: 0,
+                },
+            }
+        );
+
+        if (!savedTenantCredentials) {
+            throw new Error("Failed to load saved tenant brand kit");
+        }
+
+        return savedTenantCredentials;
     });
 }
