@@ -1,4 +1,5 @@
 import MarketplaceApplication from "@/components/MarketplaceApplication";
+import SetupWizard from "@/components/SetupWizard";
 import { Suspense } from "react";
 
 function Page() {
@@ -6,9 +7,7 @@ function Page() {
     <>
       <Suspense fallback={<div>Loading...</div>}>
         <MarketplaceApplication>
-          <div>
-            <h1>Fullscreen Extension</h1>
-          </div>
+          <SetupWizard />
         </MarketplaceApplication>
       </Suspense>
     </>

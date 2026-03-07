@@ -12,9 +12,12 @@ import { useEffect, useState } from "react";
 
 const MarketplaceApplication = ({
     children,
+    page = false,
 }: {
     children: React.ReactNode;
+    page?: boolean;
 }) => {
+    console.log("page", page);
     const { client, error, isInitialized } = useMarketplaceClient();
     const [appContext, setAppContext] = useState<ApplicationContext>();
     const [pagesContext, setPagesContext] = useState<PagesContext>();
@@ -29,17 +32,20 @@ const MarketplaceApplication = ({
 
             Promise.all([
                 client.query("application.context"),
-                client.query("pages.context", {
-                    subscribe: true,
-                    onSuccess: (data) => {
-                        setPagesContext(data);
-                    },
-                }),
+                page
+                    ? client.query("pages.context", {
+                          subscribe: true,
+                          onSuccess: (data) => {
+                              setPagesContext(data);
+                          },
+                      })
+                    : Promise.resolve(null),
                 client.query("host.user"),
             ])
                 .then(([applicationContext, pagesContext, userInfo]) => {
+                    console.log("applicationContext", applicationContext.data);
                     setAppContext(applicationContext.data);
-                    setPagesContext(pagesContext.data);
+                    setPagesContext(pagesContext?.data ?? undefined);
                     setUserInfo(userInfo.data as unknown as ExtendedUserInfo);
                     setIsLoading(false);
                 })

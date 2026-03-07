@@ -44,8 +44,9 @@ const SeoAnalyzer = () => {
     const sitecoreContext = useSitecoreContext();
 
     const [view, setView] = useState<ViewState>("overview");
-    const [activeCategoryId, setActiveCategoryId] =
-        useState<CategoryId | null>(null);
+    const [activeCategoryId, setActiveCategoryId] = useState<CategoryId | null>(
+        null
+    );
     const [scanResult, setScanResult] = useState<ScanResult | null>(null);
     const [isScanning, setIsScanning] = useState(false);
     const [applyingFixId, setApplyingFixId] = useState<string | null>(null);
@@ -73,7 +74,8 @@ const SeoAnalyzer = () => {
                     body: {
                         variables: {
                             language:
-                                sitecoreContext.pagesContext?.pageInfo?.language,
+                                sitecoreContext.pagesContext?.pageInfo
+                                    ?.language,
                             path: sitecoreContext.pagesContext?.pageInfo?.id,
                         },
                         query: `
@@ -111,7 +113,9 @@ const SeoAnalyzer = () => {
                 // (preview API may return stale data before authoring writes propagate)
                 const fetched = {
                     metaTitle: getFieldValue(metadataFields?.metaTitle),
-                    metaDescription: getFieldValue(metadataFields?.metaDescription),
+                    metaDescription: getFieldValue(
+                        metadataFields?.metaDescription
+                    ),
                     metaKeywords: getFieldValue(metadataFields?.metaKeywords),
                     ogTitle: getFieldValue(metadataFields?.ogTitle),
                     ogDescription: getFieldValue(metadataFields?.ogDescription),
@@ -121,11 +125,15 @@ const SeoAnalyzer = () => {
                 // Merge: local fixes take precedence over stale preview data
                 const merged = { ...fetched };
                 const localFixes = currentFieldValues.current;
-                if (localFixes.metaTitle) merged.metaTitle = localFixes.metaTitle;
-                if (localFixes.metaDescription) merged.metaDescription = localFixes.metaDescription;
-                if (localFixes.metaKeywords) merged.metaKeywords = localFixes.metaKeywords;
+                if (localFixes.metaTitle)
+                    merged.metaTitle = localFixes.metaTitle;
+                if (localFixes.metaDescription)
+                    merged.metaDescription = localFixes.metaDescription;
+                if (localFixes.metaKeywords)
+                    merged.metaKeywords = localFixes.metaKeywords;
                 if (localFixes.ogTitle) merged.ogTitle = localFixes.ogTitle;
-                if (localFixes.ogDescription) merged.ogDescription = localFixes.ogDescription;
+                if (localFixes.ogDescription)
+                    merged.ogDescription = localFixes.ogDescription;
                 if (localFixes.ogImage) merged.ogImage = localFixes.ogImage;
 
                 const input: AnalyzerInput = {
@@ -144,7 +152,7 @@ const SeoAnalyzer = () => {
 
                 const result = await runAIAnalysis(
                     input,
-                    resolvedIssueKeys.current,
+                    resolvedIssueKeys.current
                 );
                 setScanResult(result);
             })
@@ -189,7 +197,8 @@ const SeoAnalyzer = () => {
                         variables: {
                             path: sitecoreContext.pagesContext?.pageInfo?.id,
                             language:
-                                sitecoreContext.pagesContext?.pageInfo?.language,
+                                sitecoreContext.pagesContext?.pageInfo
+                                    ?.language,
                             fieldName,
                             value,
                         },
@@ -215,42 +224,39 @@ const SeoAnalyzer = () => {
         [client, sitecoreContext]
     );
 
-    const markIssueResolved = useCallback(
-        (issueId: string, method: string) => {
-            setScanResult((prev) => {
-                if (!prev) return prev;
+    const markIssueResolved = useCallback((issueId: string, method: string) => {
+        setScanResult((prev) => {
+            if (!prev) return prev;
 
-                // Track resolved issue key so re-scans skip it
-                for (const cat of prev.categories) {
-                    const issue = cat.issues.find((i) => i.id === issueId);
-                    if (issue) {
-                        resolvedIssueKeys.current.add(
-                            `${issue.categoryId}::${issue.title}`
-                        );
-                        break;
-                    }
+            // Track resolved issue key so re-scans skip it
+            for (const cat of prev.categories) {
+                const issue = cat.issues.find((i) => i.id === issueId);
+                if (issue) {
+                    resolvedIssueKeys.current.add(
+                        `${issue.categoryId}::${issue.title}`
+                    );
+                    break;
                 }
+            }
 
-                const newCategories = prev.categories.map((cat) => ({
-                    ...cat,
-                    issues: cat.issues.map((issue) =>
-                        issue.id === issueId
-                            ? { ...issue, resolved: true, resolvedMethod: method }
-                            : issue
-                    ),
-                    issueCount: cat.issues.filter(
-                        (i) => !i.resolved && i.id !== issueId
-                    ).length,
-                }));
-                return {
-                    ...prev,
-                    categories: newCategories,
-                    resolvedIssues: prev.resolvedIssues + 1,
-                };
-            });
-        },
-        []
-    );
+            const newCategories = prev.categories.map((cat) => ({
+                ...cat,
+                issues: cat.issues.map((issue) =>
+                    issue.id === issueId
+                        ? { ...issue, resolved: true, resolvedMethod: method }
+                        : issue
+                ),
+                issueCount: cat.issues.filter(
+                    (i) => !i.resolved && i.id !== issueId
+                ).length,
+            }));
+            return {
+                ...prev,
+                categories: newCategories,
+                resolvedIssues: prev.resolvedIssues + 1,
+            };
+        });
+    }, []);
 
     const handleApply = useCallback(
         async (issueId: string) => {
@@ -290,7 +296,10 @@ const SeoAnalyzer = () => {
 
                 const data = await response.json();
                 if (!data.fixValue) {
-                    markIssueResolved(issueId, "Acknowledged (no fix generated)");
+                    markIssueResolved(
+                        issueId,
+                        "Acknowledged (no fix generated)"
+                    );
                     return;
                 }
 
@@ -361,7 +370,9 @@ const SeoAnalyzer = () => {
         return (
             <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-background p-8">
                 <div className="flex size-8 items-center justify-center rounded-sm bg-primary shadow-sm">
-                    <span className="text-[12px] font-bold text-inverse-text">K</span>
+                    <span className="text-[12px] font-bold text-inverse-text">
+                        K
+                    </span>
                 </div>
                 <span className="text-sm font-bold text-foreground">
                     KEYSTONE

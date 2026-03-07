@@ -2,12 +2,13 @@
   "name": "sia-marketplace-keystone",
   "version": "1.0.0",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --experimental-https",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
+    "@auth0/auth0-react": "^2.15.0",
     "@mdi/js": "^7.4.47",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-progress": "^1.1.8",
@@ -20,6 +21,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.562.0",
+    "mongodb": "^7.1.0",
     "next": "16.1.3",
     "openai": "^6.27.0",
     "react": "19.2.3",

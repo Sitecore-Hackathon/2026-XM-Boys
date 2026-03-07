@@ -6,7 +6,7 @@ function Page() {
     return (
         <>
             <Suspense fallback={<div>Loading...</div>}>
-                <MarketplaceApplication>
+                <MarketplaceApplication page={true}>
                     <SeoAnalyzer />
                 </MarketplaceApplication>
             </Suspense>
