@@ -1,0 +1,14 @@
+[project]
+name = "keystone-service"
+version = "0.1.0"
+requires-python = ">=3.9"
+dependencies = [
+  "flask>=3.1,<4.0",
+  "gunicorn~=23.0.0",
+  "ipykernel>=6.31.0",
+  "pymongo>=4.16.0",
+  "python-dotenv>=1.2.1",
+  "requests>=2.32.5",
+  "waitress>=3.0.2",
+]
+
