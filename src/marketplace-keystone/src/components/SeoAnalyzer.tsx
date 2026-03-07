@@ -170,6 +170,31 @@ const SeoAnalyzer = () => {
                     ogDescription: merged.ogDescription,
                     ogImage: merged.ogImage,
                 };
+                console.log(
+                    "brandkitId",
+                    sitecoreContext.appContext?.brandKitId
+                );
+                client
+                    ?.mutate("ai.skills.generateBrandReview", {
+                        params: {
+                            query: {
+                                sitecoreContextId,
+                            },
+                            body: {
+                                brandkitId:
+                                    "42cb499b-8b69-4fc9-b531-7a0f8baa2e46",
+                                input: {
+                                    text: input.metaDescription ?? "",
+                                },
+                            },
+                        },
+                    })
+                    .then((data) => {
+                        console.log("generated brand review", data);
+                        Promise.resolve(data.response.text()).then((text) => {
+                            console.log("generated brand review", text);
+                        });
+                    });
 
                 // Update stored values with the merged result
                 currentFieldValues.current = { ...merged };
