@@ -39,7 +39,6 @@ function getSitecoreFieldName(issue: Issue): string | null {
     return null;
 }
 
-
 const SeoAnalyzer = () => {
     const { client } = useMarketplaceClient();
     const sitecoreContext = useSitecoreContext();
@@ -135,9 +134,7 @@ const SeoAnalyzer = () => {
                     ),
                     metaKeywords: getFieldValue(metadataFields?.metaKeywords),
                     ogTitle: getFieldValue(metadataFields?.ogTitle),
-                    ogDescription: getFieldValue(
-                        metadataFields?.ogDescription
-                    ),
+                    ogDescription: getFieldValue(metadataFields?.ogDescription),
                     ogImage: getFieldValue(metadataFields?.ogImage),
                 };
 
@@ -156,6 +153,10 @@ const SeoAnalyzer = () => {
                 if (localFixes.ogImage) merged.ogImage = localFixes.ogImage;
 
                 const input: AnalyzerInput = {
+                    page_id: sitecoreContext.pagesContext?.pageInfo?.id ?? "",
+                    tenant_id:
+                        sitecoreContext.appContext?.resourceAccess?.[0]
+                            ?.tenantId ?? "",
                     html: "",
                     text: "",
                     title: merged.metaTitle,
@@ -175,8 +176,7 @@ const SeoAnalyzer = () => {
                         sitecoreContext.appContext?.brandKitId ||
                         process.env.NEXT_PUBLIC_BRAND_KIT_ID ||
                         "",
-                    aiClientId:
-                        sitecoreContext.appContext?.aiClientId || "",
+                    aiClientId: sitecoreContext.appContext?.aiClientId || "",
                     aiClientSecret:
                         sitecoreContext.appContext?.aiClientSecret || "",
                 };
@@ -403,7 +403,11 @@ const SeoAnalyzer = () => {
     if (!scanResult) {
         return (
             <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-background p-8">
-                <img src="/keystone-logo.png" alt="Keystone" className="size-8" />
+                <img
+                    src="/keystone-logo.png"
+                    alt="Keystone"
+                    className="size-8"
+                />
                 <span className="text-sm font-bold text-foreground">
                     KEYSTONE
                 </span>

@@ -2,27 +2,29 @@ import { NextResponse } from "next/server";
 import OpenAI from "openai";
 
 function getOpenAIClient() {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    throw new Error("OPENAI_API_KEY environment variable is not set");
-  }
-  return new OpenAI({ apiKey });
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) {
+        throw new Error("OPENAI_API_KEY environment variable is not set");
+    }
+    return new OpenAI({ apiKey });
 }
 
 interface AnalyzeRequest {
-  title?: string;
-  metaDescription?: string;
-  metaKeywords?: string;
-  ogTitle?: string;
-  ogDescription?: string;
-  ogImage?: string;
-  html?: string;
-  text?: string;
+    title?: string;
+    metaDescription?: string;
+    metaKeywords?: string;
+    ogTitle?: string;
+    ogDescription?: string;
+    ogImage?: string;
+    page_id: string;
+    tenant_id: string;
 }
 
-const SYSTEM_PROMPT = `You are a deterministic web content governance analyzer. You MUST produce the exact same output given the same input — do not vary your analysis between runs.
+const SYSTEM_PROMPT = `You are a deterministic web content governance analyzer. You MUST produce the exact same output given the same input - do not vary your analysis between runs.
 
 Analyze the provided page metadata for SEO issues and readability quality. ONLY flag real, concrete problems. Do NOT flag fields that already meet best practices.
+
+The page HTML and extracted page text are part of the input context. Use them to understand what the page is actually about before judging whether the title, description, keywords, and OG fields are descriptive, relevant, specific, and compelling. When recommending changes to metadata, make sure the recommendation aligns with the actual page topic shown in the HTML/text content.
 
 IMPORTANT: You MUST only return "seo" and "readability" categoryId values. Do NOT return "accessibility" or "performance" — those are handled by separate analyzers.
 
@@ -41,6 +43,7 @@ IMPORTANT: You MUST only return "seo" and "readability" categoryId values. Do NO
 - Missing OG fields
 - Duplicate title/OG title or description/OG description
 - Keyword stuffing or irrelevant keywords
+- Metadata that is generic or misaligned with the actual page topic shown in the HTML/text context
 
 ## Readability quality checks (categoryId: "readability"):
 - Unclear or confusing phrasing in title/description
@@ -48,6 +51,7 @@ IMPORTANT: You MUST only return "seo" and "readability" categoryId values. Do NO
 - Tone inconsistency between fields
 - Vague or non-compelling descriptions
 - Excessive use of superlatives or clickbait language
+- Metadata that fails to reflect the main subject or intent of the page content
 
 ## Severity levels:
 - "critical": Field is missing or completely empty
@@ -77,81 +81,117 @@ You MUST respond with ONLY valid JSON, no markdown:
 IMPORTANT: If a field meets acceptance criteria, do NOT include it in findings. Return an empty findings array if everything passes.`;
 
 export async function POST(request: Request) {
-  try {
-    const body = (await request.json()) as AnalyzeRequest;
+    try {
+        const body = (await request.json()) as AnalyzeRequest;
 
-    const openai = getOpenAIClient();
-    const userPrompt = buildUserPrompt(body);
+        const htmlAnalyzerResponse = await fetch(
+            `${process.env.BACKEND_URL}/api/html`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    page_id: body.page_id,
+                    tenant_id: body.tenant_id,
+                }),
+            }
+        );
+        const htmlAnalyzerData = await htmlAnalyzerResponse.json();
+        const html = htmlAnalyzerData.html;
 
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      temperature: 0,
-      seed: 42,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: userPrompt },
-      ],
-    });
+        const openai = getOpenAIClient();
+        const userPrompt = buildUserPrompt(
+            {
+                ...body,
+            },
+            html
+        );
 
-    const content = response.choices[0]?.message?.content;
-    if (!content) {
-      return NextResponse.json(
-        { findings: [], error: "No response from model" },
-        { status: 500 }
-      );
+        console.log("userPrompt", userPrompt);
+
+        const response = await openai.chat.completions.create({
+            model: "gpt-4o-mini",
+            temperature: 0,
+            seed: 42,
+            response_format: { type: "json_object" },
+            messages: [
+                { role: "system", content: SYSTEM_PROMPT },
+                { role: "user", content: userPrompt },
+            ],
+        });
+
+        const content = response.choices[0]?.message?.content;
+        if (!content) {
+            return NextResponse.json(
+                { findings: [], error: "No response from model" },
+                { status: 500 }
+            );
+        }
+
+        const parsed = JSON.parse(content);
+        return NextResponse.json(parsed);
+    } catch (error) {
+        console.error("AI analyze error:", error);
+        return NextResponse.json(
+            { findings: [], error: "Analysis failed" },
+            { status: 500 }
+        );
     }
-
-    const parsed = JSON.parse(content);
-    return NextResponse.json(parsed);
-  } catch (error) {
-    console.error("AI analyze error:", error);
-    return NextResponse.json(
-      { findings: [], error: "Analysis failed" },
-      { status: 500 }
-    );
-  }
 }
 
-function buildUserPrompt(body: AnalyzeRequest): string {
-  const parts: string[] = ["Analyze this web page metadata:\n"];
+function buildUserPrompt(body: AnalyzeRequest, html: string): string {
+    const parts: string[] = [
+        "Analyze this web page metadata using the page content as context:\n",
+    ];
 
-  if (body.title) {
-    parts.push(`Meta Title (${body.title.length} chars): "${body.title}"`);
-  } else {
-    parts.push("Meta Title: (missing)");
-  }
+    if (body.title) {
+        parts.push(`Meta Title (${body.title.length} chars): "${body.title}"`);
+    } else {
+        parts.push("Meta Title: (missing)");
+    }
 
-  if (body.metaDescription) {
-    parts.push(`Meta Description (${body.metaDescription.length} chars): "${body.metaDescription}"`);
-  } else {
-    parts.push("Meta Description: (missing)");
-  }
+    if (body.metaDescription) {
+        parts.push(
+            `Meta Description (${body.metaDescription.length} chars): "${body.metaDescription}"`
+        );
+    } else {
+        parts.push("Meta Description: (missing)");
+    }
 
-  if (body.metaKeywords) {
-    parts.push(`Meta Keywords: "${body.metaKeywords}"`);
-  } else {
-    parts.push("Meta Keywords: (missing)");
-  }
+    if (body.metaKeywords) {
+        parts.push(`Meta Keywords: "${body.metaKeywords}"`);
+    } else {
+        parts.push("Meta Keywords: (missing)");
+    }
 
-  if (body.ogTitle) {
-    parts.push(`OG Title (${body.ogTitle.length} chars): "${body.ogTitle}"`);
-  } else {
-    parts.push("OG Title: (missing)");
-  }
+    if (body.ogTitle) {
+        parts.push(
+            `OG Title (${body.ogTitle.length} chars): "${body.ogTitle}"`
+        );
+    } else {
+        parts.push("OG Title: (missing)");
+    }
 
-  if (body.ogDescription) {
-    parts.push(`OG Description (${body.ogDescription.length} chars): "${body.ogDescription}"`);
-  } else {
-    parts.push("OG Description: (missing)");
-  }
+    if (body.ogDescription) {
+        parts.push(
+            `OG Description (${body.ogDescription.length} chars): "${body.ogDescription}"`
+        );
+    } else {
+        parts.push("OG Description: (missing)");
+    }
 
-  if (body.ogImage) parts.push(`OG Image: "${body.ogImage}"`);
-  else parts.push("OG Image: (missing)");
+    if (body.ogImage) parts.push(`OG Image: "${body.ogImage}"`);
+    else parts.push("OG Image: (missing)");
 
-  if (body.html) parts.push(`\nHTML Content:\n${body.html.substring(0, 4000)}`);
+    if (html) {
+        parts.push(
+            `\nHTML Content (use this to understand what the page is about before evaluating metadata):\n${html.substring(
+                0,
+                8000
+            )}`
+        );
+    }
 
-  if (body.text) parts.push(`\nText Content:\n${body.text.substring(0, 2000)}`);
-
-  return parts.join("\n");
+    return parts.join("\n");
 }

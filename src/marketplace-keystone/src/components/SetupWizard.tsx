@@ -2,11 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
-import {
-    Alert,
-    AlertDescription,
-    AlertTitle,
-} from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
     Card,
@@ -26,13 +22,10 @@ type TenantCredentialsResponse = {
     error?: string;
 };
 
-function resolveTenantId(appContext: ReturnType<typeof useSitecoreContext>["appContext"]) {
-    return (
-        appContext?.MarketplaceAppTenantId ??
-        appContext?.resourceAccess?.[0]?.tenantId ??
-        appContext?.resources?.[0]?.tenantId ??
-        null
-    );
+function resolveTenantId(
+    appContext: ReturnType<typeof useSitecoreContext>["appContext"]
+) {
+    return appContext?.resourceAccess?.[0]?.tenantId ?? null;
 }
 
 const inputClassName =
@@ -230,7 +223,9 @@ const SetupWizard = () => {
 
                             {error ? (
                                 <Alert variant="danger">
-                                    <AlertTitle>Unable to save settings</AlertTitle>
+                                    <AlertTitle>
+                                        Unable to save settings
+                                    </AlertTitle>
                                     <AlertDescription>{error}</AlertDescription>
                                 </Alert>
                             ) : null}
@@ -252,9 +247,13 @@ const SetupWizard = () => {
                                 </p>
                                 <Button
                                     type="submit"
-                                    disabled={isLoading || isSaving || !tenantId}
+                                    disabled={
+                                        isLoading || isSaving || !tenantId
+                                    }
                                 >
-                                    {isSaving ? "Saving..." : "Save Credentials"}
+                                    {isSaving
+                                        ? "Saving..."
+                                        : "Save Credentials"}
                                 </Button>
                             </div>
                         </form>
