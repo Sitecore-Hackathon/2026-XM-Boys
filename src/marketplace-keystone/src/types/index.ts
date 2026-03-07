@@ -2,9 +2,25 @@ export type Severity = "critical" | "warning" | "info";
 
 export type CategoryId =
   | "seo"
+  | "brandVoice"
   | "accessibility"
   | "readability"
   | "performance";
+
+export interface BrandGuidanceFieldRecommendation {
+  fieldId: string;
+  score: number;
+  reason: string;
+  suggestion: string;
+}
+
+export interface BrandGuidanceRecommendation {
+  sectionId: string;
+  score: number;
+  reason: string;
+  suggestion: string;
+  fieldRecommendations: BrandGuidanceFieldRecommendation[];
+}
 
 export interface Issue {
   id: string;
@@ -17,6 +33,7 @@ export interface Issue {
   aiSuggested?: boolean;
   originalText?: string;
   replacementText?: string;
+  brandGuidance?: BrandGuidanceRecommendation;
   resolved: boolean;
   resolvedMethod?: string;
 }

@@ -15,6 +15,7 @@ interface IssueDetailProps {
   onIgnore: (issueId: string) => void;
   onUndo: (issueId: string) => void;
   applyingFixId?: string | null;
+  canApply?: boolean;
 }
 
 export function IssueDetail({
@@ -24,7 +25,9 @@ export function IssueDetail({
   onIgnore,
   onUndo,
   applyingFixId,
+  canApply = true,
 }: IssueDetailProps) {
+  const isBrandVoice = category.id === "brandVoice";
   const totalIssues = category.issues.length;
   const resolvedIssues = category.issues.filter((i) => i.resolved).length;
   const unresolvedIssues = category.issues.filter((i) => !i.resolved);
@@ -32,10 +35,16 @@ export function IssueDetail({
   const progressPercent =
     totalIssues > 0 ? (resolvedIssues / totalIssues) * 100 : 0;
   const hasCritical = unresolvedIssues.some((i) => i.severity === "critical");
+  const emptyStateLabel = isBrandVoice
+    ? "No recommendations found in this category"
+    : "No issues found in this category";
+  const footerLabel = isBrandVoice
+    ? "RECOMMENDATIONS REMAINING"
+    : "ISSUES REMAINING";
+  const allowApply = canApply && !isBrandVoice;
 
   return (
     <div className="flex h-full w-full flex-col bg-background">
-      {/* Header */}
       <div className="border-b border-border">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
@@ -60,18 +69,25 @@ export function IssueDetail({
             {resolvedIssues}/{totalIssues} Resolved
           </span>
         </div>
-        {/* Progress bar */}
         <Progress
           value={progressPercent}
           className="h-1 rounded-none [&_[data-slot=progress-indicator]]:bg-success"
         />
       </div>
 
-      {/* Body */}
       <div className="flex-1 overflow-auto">
         <div className="flex flex-col gap-4 p-4">
-          {/* Critical banner */}
-          {hasCritical && (
+          {isBrandVoice && unresolvedIssues.length > 0 && (
+            <Alert variant="primary">
+              <AlertTitle>Brand Voice Recommendations</AlertTitle>
+              <AlertDescription>
+                Review these recommendations from your brand kit and update copy
+                or creative assets as needed.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {!isBrandVoice && hasCritical && (
             <Alert variant="danger">
               <AlertTitle>Critical Errors Found</AlertTitle>
               <AlertDescription>
@@ -80,7 +96,6 @@ export function IssueDetail({
             </Alert>
           )}
 
-          {/* Unresolved issues */}
           {unresolvedIssues.map((issue, index) => (
             <ErrorCard
               key={issue.id}
@@ -89,10 +104,10 @@ export function IssueDetail({
               onApply={onApply}
               onIgnore={onIgnore}
               isApplying={applyingFixId === issue.id}
+              canApply={allowApply}
             />
           ))}
 
-          {/* Resolved section */}
           {resolved.length > 0 && (
             <>
               <div className="flex items-center gap-2 py-2 opacity-60">
@@ -103,27 +118,21 @@ export function IssueDetail({
                 <div className="h-px flex-1 bg-border" />
               </div>
               {resolved.map((issue) => (
-                <ResolvedCard
-                  key={issue.id}
-                  issue={issue}
-                  onUndo={onUndo}
-                />
+                <ResolvedCard key={issue.id} issue={issue} onUndo={onUndo} />
               ))}
             </>
           )}
 
-          {/* All clear */}
           {unresolvedIssues.length === 0 && resolved.length === 0 && (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <span className="text-[13px] font-medium text-muted-foreground">
-                No issues found in this category
+                {emptyStateLabel}
               </span>
             </div>
           )}
         </div>
       </div>
 
-      {/* Footer */}
       <div className="flex items-center justify-between border-t border-border bg-muted px-4 py-3">
         <Button
           variant="link"
@@ -134,7 +143,7 @@ export function IssueDetail({
           Back to Overview
         </Button>
         <span className="text-[11px] text-muted-foreground">
-          {unresolvedIssues.length} ISSUES REMAINING
+          {unresolvedIssues.length} {footerLabel}
         </span>
       </div>
     </div>
