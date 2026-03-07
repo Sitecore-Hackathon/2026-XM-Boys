@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
+import { fetchPageHtml } from "@/lib/fetch-page-html";
 
 function getOpenAIClient() {
   const apiKey = process.env.OPENAI_API_KEY;
@@ -15,10 +16,13 @@ interface AiFixRequest {
   categoryId: string;
   suggestion?: string;
   currentFieldValues?: Record<string, string>;
+  page_id?: string;
+  tenant_id?: string;
 }
 
 const SYSTEM_PROMPT = `You are a content optimization assistant for a CMS editor.
 Your job is to generate concrete fix values for content issues.
+When page content (HTML) is provided, use it to understand what the page is actually about and generate fixes that accurately reflect the page topic.
 Respond with ONLY the fixed text value — no explanations, no markdown, no quotes, no labels.
 The response should be ready to be inserted directly into the CMS field.`;
 
@@ -27,7 +31,12 @@ export async function POST(request: Request) {
     const body = (await request.json()) as AiFixRequest;
     const openai = getOpenAIClient();
 
-    const userPrompt = buildPrompt(body);
+    let pageHtml = "";
+    if (body.page_id && body.tenant_id) {
+      pageHtml = await fetchPageHtml(body.page_id, body.tenant_id, 4000);
+    }
+
+    const userPrompt = buildPrompt(body, pageHtml);
 
     const response = await openai.chat.completions.create({
       model: "gpt-4o-mini",
@@ -57,9 +66,15 @@ export async function POST(request: Request) {
   }
 }
 
-function buildPrompt(body: AiFixRequest): string {
+function buildPrompt(body: AiFixRequest, pageHtml: string): string {
   const fields = body.currentFieldValues || {};
   const contextParts: string[] = [];
+
+  if (pageHtml) {
+    contextParts.push(
+      `Page content (use this to understand what the page is about):\n${pageHtml}\n`
+    );
+  }
 
   if (Object.keys(fields).length > 0) {
     contextParts.push("Current page metadata:");

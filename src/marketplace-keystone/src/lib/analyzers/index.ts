@@ -1,15 +1,6 @@
 import type { ScanResult, Category, CategoryId, Issue } from "@/types";
-import { runAccessibilityAnalysis } from "./accessibility";
-import { runReadabilityAnalysis } from "./readability";
-import { runPerformanceAnalysis } from "./performance";
-import { runBrandReview } from "./brand-review";
-import type { BrandReviewCredentials } from "./brand-review";
-
-export type { BrandReviewCredentials };
 
 export interface AnalyzerInput {
-    html: string;
-    text: string;
     title?: string;
     metaDescription?: string;
     metaKeywords?: string;
@@ -34,17 +25,23 @@ const CATEGORY_META: Record<CategoryId, { label: string; icon: string }> = {
     accessibility: { label: "Accessibility", icon: "accessibility" },
     readability: { label: "Readability", icon: "book-open" },
     performance: { label: "Performance", icon: "gauge" },
-    brand: { label: "Brand Voice", icon: "palette" },
 };
 
 /**
- * Runs the OpenAI analysis for SEO + readability quality suggestions.
- * Returns findings grouped into categories.
+ * Runs the OpenAI analysis for all categories.
+ * Returns findings grouped by category.
  */
 async function runAIAnalysis(
     input: AnalyzerInput,
     resolvedIssueKeys: Set<string>
-): Promise<{ seo: Issue[]; readability: Issue[] }> {
+): Promise<Record<CategoryId, Issue[]>> {
+    const result: Record<CategoryId, Issue[]> = {
+        seo: [],
+        accessibility: [],
+        readability: [],
+        performance: [],
+    };
+
     try {
         const response = await fetch("/api/analyze", {
             method: "POST",
@@ -66,16 +63,16 @@ async function runAIAnalysis(
               )
             : allFindings;
 
-        const seoIssues: Issue[] = [];
-        const readabilityIssues: Issue[] = [];
+        const counters: Record<string, number> = {};
 
         for (const f of findings) {
+            if (!result[f.categoryId]) continue;
+
+            const key = f.categoryId;
+            counters[key] = (counters[key] || 0) + 1;
+
             const issue: Issue = {
-                id: `${f.categoryId}-ai-${
-                    f.categoryId === "seo"
-                        ? seoIssues.length
-                        : readabilityIssues.length
-                }`,
+                id: `${f.categoryId}-ai-${counters[key] - 1}`,
                 categoryId: f.categoryId,
                 severity: f.severity,
                 title: f.title,
@@ -86,138 +83,34 @@ async function runAIAnalysis(
                 resolved: false,
             };
 
-            if (f.categoryId === "seo") seoIssues.push(issue);
-            else if (f.categoryId === "readability")
-                readabilityIssues.push(issue);
+            result[f.categoryId].push(issue);
         }
 
-        return { seo: seoIssues, readability: readabilityIssues };
+        return result;
     } catch (error) {
         console.error("AI analysis failed:", error);
-        return { seo: [], readability: [] };
+        return result;
     }
 }
 
 /**
- * Runs all analyzers in parallel and merges results into a single ScanResult.
+ * Runs all analysis via OpenAI and merges results into a single ScanResult.
  */
 export async function runFullAnalysis(
     input: AnalyzerInput,
-    resolvedIssueKeys: Set<string>,
-    brandCredentials: BrandReviewCredentials
+    resolvedIssueKeys: Set<string>
 ): Promise<ScanResult> {
-    // Run all analyzers in parallel
-    const [
-        aiResult,
-        a11yCategory,
-        ruleReadability,
-        perfCategory,
-        brandCategory,
-    ] = await Promise.all([
-        runAIAnalysis(input, resolvedIssueKeys),
-        Promise.resolve(
-            runAccessibilityAnalysis({
-                ogImage: input.ogImage,
-                title: input.title,
-            })
-        ),
-        Promise.resolve(
-            runReadabilityAnalysis({
-                title: input.title,
-                metaDescription: input.metaDescription,
-                ogTitle: input.ogTitle,
-                ogDescription: input.ogDescription,
-            })
-        ),
-        Promise.resolve(
-            runPerformanceAnalysis({
-                ogImage: input.ogImage,
-            })
-        ),
-        runBrandReview(
-            {
-                title: input.title,
-                metaDescription: input.metaDescription,
-                metaKeywords: input.metaKeywords,
-                ogTitle: input.ogTitle,
-                ogDescription: input.ogDescription,
-                ogImage: input.ogImage,
-            },
-            brandCredentials
-        ).catch(() => null),
-    ]);
+    const aiResult = await runAIAnalysis(input, resolvedIssueKeys);
 
-    // Build SEO category from AI results
-    const seoCategory: Category = {
-        id: "seo",
-        label: CATEGORY_META.seo.label,
-        icon: CATEGORY_META.seo.icon,
-        issueCount: aiResult.seo.length,
-        issues: aiResult.seo,
-    };
-
-    // Filter resolved issues from rule-based results
-    const filterResolved = (issues: Issue[]): Issue[] =>
-        resolvedIssueKeys.size
-            ? issues.filter(
-                  (i) => !resolvedIssueKeys.has(`${i.categoryId}::${i.title}`)
-              )
-            : issues;
-
-    // Merge readability: rule-based + AI quality suggestions
-    const mergedReadabilityIssues = filterResolved([
-        ...ruleReadability.issues,
-        ...aiResult.readability,
-    ]);
-    // Deduplicate by title similarity
-    const seenTitles = new Set<string>();
-    const dedupedReadability = mergedReadabilityIssues.filter((issue) => {
-        const key = issue.title.toLowerCase();
-        if (seenTitles.has(key)) return false;
-        seenTitles.add(key);
-        return true;
-    });
-
-    const readabilityCategory: Category = {
-        id: "readability",
-        label: CATEGORY_META.readability.label,
-        icon: CATEGORY_META.readability.icon,
-        issueCount: dedupedReadability.length,
-        issues: dedupedReadability,
-    };
-
-    // Filter resolved from rule-based categories
-    const filteredA11y = filterResolved(a11yCategory.issues);
-    const accessibilityCategory: Category = {
-        ...a11yCategory,
-        issues: filteredA11y,
-        issueCount: filteredA11y.length,
-    };
-
-    const filteredPerf = filterResolved(perfCategory.issues);
-    const performanceCategory: Category = {
-        ...perfCategory,
-        issues: filteredPerf,
-        issueCount: filteredPerf.length,
-    };
-
-    const categories: Category[] = [
-        seoCategory,
-        accessibilityCategory,
-        readabilityCategory,
-        performanceCategory,
-    ];
-
-    // Add brand category if available
-    if (brandCategory) {
-        const filteredBrand = filterResolved(brandCategory.issues);
-        const brand: Category = {
-            ...brandCategory,
-            issues: filteredBrand,
-            issueCount: filteredBrand.length,
-        };
-        categories.push(brand);
-    }
+    const categories: Category[] = (
+        Object.keys(CATEGORY_META) as CategoryId[]
+    ).map((id) => ({
+        id,
+        label: CATEGORY_META[id].label,
+        icon: CATEGORY_META[id].icon,
+        issueCount: aiResult[id].length,
+        issues: aiResult[id],
+    }));
 
     // Calculate score
     let score = 100;

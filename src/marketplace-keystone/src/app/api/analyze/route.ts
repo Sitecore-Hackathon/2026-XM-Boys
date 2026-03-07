@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
+import { fetchPageHtml } from "@/lib/fetch-page-html";
 
 function getOpenAIClient() {
     const apiKey = process.env.OPENAI_API_KEY;
@@ -22,11 +23,11 @@ interface AnalyzeRequest {
 
 const SYSTEM_PROMPT = `You are a deterministic web content governance analyzer. You MUST produce the exact same output given the same input - do not vary your analysis between runs.
 
-Analyze the provided page metadata for SEO issues and readability quality. ONLY flag real, concrete problems. Do NOT flag fields that already meet best practices.
+Analyze the provided page metadata and HTML content. ONLY flag real, concrete problems. Do NOT flag fields that already meet best practices.
 
-The page HTML and extracted page text are part of the input context. Use them to understand what the page is actually about before judging whether the title, description, keywords, and OG fields are descriptive, relevant, specific, and compelling. When recommending changes to metadata, make sure the recommendation aligns with the actual page topic shown in the HTML/text content.
+The page HTML is part of the input context. Use it to understand what the page is actually about before judging whether the title, description, keywords, and OG fields are descriptive, relevant, specific, and compelling. When recommending changes to metadata, make sure the recommendation aligns with the actual page topic shown in the HTML content.
 
-IMPORTANT: You MUST only return "seo" and "readability" categoryId values. Do NOT return "accessibility" or "performance" — those are handled by separate analyzers.
+You MUST return findings using ONLY these categoryId values: "seo", "accessibility", "readability", "performance".
 
 ## Acceptance criteria (do NOT flag if met):
 - Meta Title: 30-60 characters, descriptive → PASS, do not flag
@@ -43,15 +44,28 @@ IMPORTANT: You MUST only return "seo" and "readability" categoryId values. Do NO
 - Missing OG fields
 - Duplicate title/OG title or description/OG description
 - Keyword stuffing or irrelevant keywords
-- Metadata that is generic or misaligned with the actual page topic shown in the HTML/text context
+- Metadata that is generic or misaligned with the actual page topic shown in the HTML content
 
-## Readability quality checks (categoryId: "readability"):
+## Accessibility checks (categoryId: "accessibility"):
+- Missing OG image (assistive technologies and social media readers rely on OG metadata)
+- Missing page title (screen readers announce the page title to help users identify the page)
+- Missing alt text indicators in OG image
+- Missing language or semantic structure hints in metadata
+
+## Readability checks (categoryId: "readability"):
 - Unclear or confusing phrasing in title/description
 - Jargon or overly technical language for general audiences
 - Tone inconsistency between fields
 - Vague or non-compelling descriptions
 - Excessive use of superlatives or clickbait language
 - Metadata that fails to reflect the main subject or intent of the page content
+- All-caps titles (reduces readability)
+- Complex vocabulary (high syllable count per word)
+- Duplicate OG description and meta description (social shares benefit from tailored messaging)
+
+## Performance checks (categoryId: "performance"):
+- OG image uses non-optimized format (BMP, TIFF, ICO)
+- OG image uses legacy format (PNG, JPEG, GIF) instead of modern formats (WebP, AVIF)
 
 ## Severity levels:
 - "critical": Field is missing or completely empty
@@ -68,7 +82,7 @@ You MUST respond with ONLY valid JSON, no markdown:
 {
   "findings": [
     {
-      "categoryId": "seo" | "readability",
+      "categoryId": "seo" | "accessibility" | "readability" | "performance",
       "severity": "critical" | "warning" | "info",
       "title": "Short deterministic title",
       "context": "The specific value or absence being flagged",
@@ -84,21 +98,8 @@ export async function POST(request: Request) {
     try {
         const body = (await request.json()) as AnalyzeRequest;
 
-        const htmlAnalyzerResponse = await fetch(
-            `${process.env.BACKEND_URL}/api/html`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    page_id: body.page_id,
-                    tenant_id: body.tenant_id,
-                }),
-            }
-        );
-        const htmlAnalyzerData = await htmlAnalyzerResponse.json();
-        const html = htmlAnalyzerData.html;
+        const html = await fetchPageHtml(body.page_id, body.tenant_id);
+        console.log("analyze: fetched HTML length:", html.length, "page_id:", body.page_id, "tenant_id:", body.tenant_id);
 
         const openai = getOpenAIClient();
         const userPrompt = buildUserPrompt(

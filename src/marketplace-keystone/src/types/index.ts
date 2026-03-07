@@ -4,8 +4,7 @@ export type CategoryId =
   | "seo"
   | "accessibility"
   | "readability"
-  | "performance"
-  | "brand";
+  | "performance";
 
 export interface Issue {
   id: string;

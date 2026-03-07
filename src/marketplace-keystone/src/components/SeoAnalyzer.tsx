@@ -3,7 +3,7 @@
 import { useSitecoreContext } from "@/context/SitecoreContext";
 import { useMarketplaceClient } from "@/hooks/useMarketplaceClient";
 import { runFullAnalysis } from "@/lib/analyzers";
-import type { AnalyzerInput, BrandReviewCredentials } from "@/lib/analyzers";
+import type { AnalyzerInput } from "@/lib/analyzers";
 import type { ScanResult, CategoryId, ViewState, Issue } from "@/types";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { AuditPanel } from "./seo/audit-panel";
@@ -51,6 +51,9 @@ const SeoAnalyzer = () => {
     const [isScanning, setIsScanning] = useState(false);
     const [applyingFixId, setApplyingFixId] = useState<string | null>(null);
 
+    // Guard against concurrent scans triggered by context changes mid-scan
+    const isScanningRef = useRef(false);
+
     // Store current field values for AI fix context
     const currentFieldValues = useRef<Record<string, string>>({});
 
@@ -74,8 +77,9 @@ const SeoAnalyzer = () => {
     }, [currentPageId]);
 
     const fetchAndScan = useCallback(() => {
-        if (!client) return;
+        if (!client || isScanningRef.current) return;
 
+        isScanningRef.current = true;
         setIsScanning(true);
 
         const sitecoreContextId = sitecoreContext.appContext
@@ -157,8 +161,6 @@ const SeoAnalyzer = () => {
                     tenant_id:
                         sitecoreContext.appContext?.resourceAccess?.[0]
                             ?.tenantId ?? "",
-                    html: "",
-                    text: "",
                     title: merged.metaTitle,
                     metaDescription: merged.metaDescription,
                     metaKeywords: merged.metaKeywords,
@@ -170,22 +172,10 @@ const SeoAnalyzer = () => {
                 // Update stored values with the merged result
                 currentFieldValues.current = { ...merged };
 
-                // Resolve brand review credentials from Marketplace portal config
-                const brandCredentials: BrandReviewCredentials = {
-                    brandKitId:
-                        sitecoreContext.appContext?.brandKitId ||
-                        process.env.NEXT_PUBLIC_BRAND_KIT_ID ||
-                        "",
-                    aiClientId: sitecoreContext.appContext?.aiClientId || "",
-                    aiClientSecret:
-                        sitecoreContext.appContext?.aiClientSecret || "",
-                };
-
-                // Run all analyzers in parallel via the orchestrator
+                // Run all analysis via OpenAI
                 const result = await runFullAnalysis(
                     input,
-                    resolvedIssueKeys.current,
-                    brandCredentials
+                    resolvedIssueKeys.current
                 );
 
                 setScanResult(result);
@@ -194,6 +184,7 @@ const SeoAnalyzer = () => {
                 console.error("SEO scan failed:", error);
             })
             .finally(() => {
+                isScanningRef.current = false;
                 setIsScanning(false);
             });
     }, [client, sitecoreContext]);
@@ -325,6 +316,11 @@ const SeoAnalyzer = () => {
                         categoryId: targetIssue.categoryId,
                         suggestion: targetIssue.suggestion,
                         currentFieldValues: currentFieldValues.current,
+                        page_id:
+                            sitecoreContext.pagesContext?.pageInfo?.id ?? "",
+                        tenant_id:
+                            sitecoreContext.appContext?.resourceAccess?.[0]
+                                ?.tenantId ?? "",
                     }),
                 });
 
@@ -351,7 +347,7 @@ const SeoAnalyzer = () => {
                 setApplyingFixId(null);
             }
         },
-        [scanResult, markIssueResolved, writeFieldToSitecore]
+        [scanResult, markIssueResolved, writeFieldToSitecore, sitecoreContext]
     );
 
     const handleIgnore = useCallback(
