@@ -184,7 +184,9 @@ const SeoAnalyzer = () => {
                                 brandkitId:
                                     "42cb499b-8b69-4fc9-b531-7a0f8baa2e46",
                                 input: {
-                                    text: input.metaDescription ?? "",
+                                    text:
+                                        "Help me to review SEO Best Practices for the following metadata properties: " +
+                                        JSON.stringify(input),
                                 },
                             },
                         },
