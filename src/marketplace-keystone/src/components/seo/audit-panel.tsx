@@ -29,9 +29,7 @@ export function AuditPanel({
       {/* Header */}
       <div className="flex h-12 items-center justify-between border-b border-border px-4">
         <div className="flex items-center gap-2">
-          <div className="flex size-6 items-center justify-center rounded-sm bg-primary shadow-sm">
-            <span className="text-[10px] font-bold text-inverse-text">K</span>
-          </div>
+          <img src="/keystone-logo.png" alt="Keystone" className="size-6" />
           <span className="text-sm font-bold tracking-tight text-foreground">
             KEYSTONE
           </span>

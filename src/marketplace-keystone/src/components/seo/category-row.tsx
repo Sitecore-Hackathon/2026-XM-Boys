@@ -5,6 +5,7 @@ import {
   Accessibility,
   BookOpen,
   Gauge,
+  Palette,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Category, CategoryId } from "@/types";
@@ -17,6 +18,7 @@ const iconMap: Record<
   accessibility: Accessibility,
   readability: BookOpen,
   performance: Gauge,
+  brand: Palette,
 };
 
 function getBadgeColorScheme(

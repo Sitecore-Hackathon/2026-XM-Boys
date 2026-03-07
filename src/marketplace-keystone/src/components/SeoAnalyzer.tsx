@@ -2,8 +2,8 @@
 
 import { useSitecoreContext } from "@/context/SitecoreContext";
 import { useMarketplaceClient } from "@/hooks/useMarketplaceClient";
-import { runAIAnalysis } from "@/lib/analyzers";
-import type { AnalyzerInput } from "@/lib/analyzers";
+import { runFullAnalysis } from "@/lib/analyzers";
+import type { AnalyzerInput, BrandReviewCredentials } from "@/lib/analyzers";
 import type { ScanResult, CategoryId, ViewState, Issue } from "@/types";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { AuditPanel } from "./seo/audit-panel";
@@ -39,6 +39,7 @@ function getSitecoreFieldName(issue: Issue): string | null {
     return null;
 }
 
+
 const SeoAnalyzer = () => {
     const { client } = useMarketplaceClient();
     const sitecoreContext = useSitecoreContext();
@@ -57,6 +58,22 @@ const SeoAnalyzer = () => {
     // Track resolved issues across re-scans (keyed by "categoryId::title")
     const resolvedIssueKeys = useRef<Set<string>>(new Set());
 
+    // Track the current page ID to detect page changes
+    const currentPageId = sitecoreContext.pagesContext?.pageInfo?.id;
+    const previousPageId = useRef<string | undefined>(currentPageId);
+
+    // Reset state when the user navigates to a different page
+    useEffect(() => {
+        if (currentPageId && currentPageId !== previousPageId.current) {
+            previousPageId.current = currentPageId;
+            currentFieldValues.current = {};
+            resolvedIssueKeys.current.clear();
+            setScanResult(null);
+            setView("overview");
+            setActiveCategoryId(null);
+        }
+    }, [currentPageId]);
+
     const fetchAndScan = useCallback(() => {
         if (!client) return;
 
@@ -65,6 +82,7 @@ const SeoAnalyzer = () => {
         const sitecoreContextId = sitecoreContext.appContext
             ?.resourceAccess?.[0]?.context.preview as string;
 
+        // Fetch metadata and all item fields via preview GraphQL
         client
             .mutate("xmc.preview.graphql", {
                 params: {
@@ -110,7 +128,6 @@ const SeoAnalyzer = () => {
                     ?.item as unknown as MetadataFields;
 
                 // Fetch values from preview, then overlay any local fixes
-                // (preview API may return stale data before authoring writes propagate)
                 const fetched = {
                     metaTitle: getFieldValue(metadataFields?.metaTitle),
                     metaDescription: getFieldValue(
@@ -118,7 +135,9 @@ const SeoAnalyzer = () => {
                     ),
                     metaKeywords: getFieldValue(metadataFields?.metaKeywords),
                     ogTitle: getFieldValue(metadataFields?.ogTitle),
-                    ogDescription: getFieldValue(metadataFields?.ogDescription),
+                    ogDescription: getFieldValue(
+                        metadataFields?.ogDescription
+                    ),
                     ogImage: getFieldValue(metadataFields?.ogImage),
                 };
 
@@ -150,10 +169,25 @@ const SeoAnalyzer = () => {
                 // Update stored values with the merged result
                 currentFieldValues.current = { ...merged };
 
-                const result = await runAIAnalysis(
+                // Resolve brand review credentials from Marketplace portal config
+                const brandCredentials: BrandReviewCredentials = {
+                    brandKitId:
+                        sitecoreContext.appContext?.brandKitId ||
+                        process.env.NEXT_PUBLIC_BRAND_KIT_ID ||
+                        "",
+                    aiClientId:
+                        sitecoreContext.appContext?.aiClientId || "",
+                    aiClientSecret:
+                        sitecoreContext.appContext?.aiClientSecret || "",
+                };
+
+                // Run all analyzers in parallel via the orchestrator
+                const result = await runFullAnalysis(
                     input,
-                    resolvedIssueKeys.current
+                    resolvedIssueKeys.current,
+                    brandCredentials
                 );
+
                 setScanResult(result);
             })
             .catch((error) => {
@@ -369,11 +403,7 @@ const SeoAnalyzer = () => {
     if (!scanResult) {
         return (
             <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-background p-8">
-                <div className="flex size-8 items-center justify-center rounded-sm bg-primary shadow-sm">
-                    <span className="text-[12px] font-bold text-inverse-text">
-                        K
-                    </span>
-                </div>
+                <img src="/keystone-logo.png" alt="Keystone" className="size-8" />
                 <span className="text-sm font-bold text-foreground">
                     KEYSTONE
                 </span>
