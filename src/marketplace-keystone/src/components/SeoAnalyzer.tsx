@@ -2,17 +2,8 @@
 
 import { useSitecoreContext } from "@/context/SitecoreContext";
 import { useMarketplaceClient } from "@/hooks/useMarketplaceClient";
+import { MetadataFields, reviewSeoScore } from "@/lib/seoScoreAnalyzer";
 import { useEffect } from "react";
-import { Field } from "@sitecore-content-sdk/core/layout";
-
-type MetadataFields = {
-    metaTitle: Field<string>;
-    metaDescription: Field<string>;
-    metaKeywords: Field<string>;
-    ogTitle: Field<string>;
-    ogDescription: Field<string>;
-    ogImage: Field<string>;
-};
 
 const SeoAnalyzer = () => {
     const { client } = useMarketplaceClient();
@@ -49,10 +40,13 @@ const SeoAnalyzer = () => {
                       metaKeywords: field(name: "metadataKeywords") {
                         value
                       }
-                    openGraphTitle: field(name: "ogTitle") {
+                      ogTitle: field(name: "ogTitle") {
                         value
                       }
-                      openGraphDescription: field(name: "ogDescription") {
+                      ogDescription: field(name: "ogDescription") {
+                        value
+                      }
+                      ogImage: field(name: "ogImage") {
                         value
                       }
                     }
@@ -64,8 +58,10 @@ const SeoAnalyzer = () => {
                 .then((data) => {
                     const metadataFields = data.data?.data
                         ?.item as unknown as MetadataFields;
+                    const seoReview = reviewSeoScore(metadataFields);
 
                     console.log("xmc.preview.graphql", metadataFields);
+                    console.log("seo.review", seoReview);
                 });
         }
     }, [client]);
