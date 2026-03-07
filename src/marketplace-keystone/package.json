@@ -2,12 +2,13 @@
   "name": "sia-marketplace-keystone",
   "version": "1.0.0",
   "scripts": {
-    "dev": "next dev -p 3001",
+    "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
+    "@sitecore-content-sdk/core": "^1.5.1",
     "@sitecore-marketplace-sdk/ai": "^0.1.0",
     "@sitecore-marketplace-sdk/client": "^0.3.2",
     "@sitecore-marketplace-sdk/xmc": "^0.4.1",
