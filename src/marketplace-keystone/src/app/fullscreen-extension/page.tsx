@@ -1,17 +1,20 @@
 import MarketplaceApplication from "@/components/MarketplaceApplication";
-import SetupWizard from "@/components/SetupWizard";
+import Preferences from "@/components/Preferences";
+import { TenantCredentialsProvider } from "@/context/TenantCredentialsContext";
 import { Suspense } from "react";
 
 function Page() {
-  return (
-    <>
-      <Suspense fallback={<div>Loading...</div>}>
-        <MarketplaceApplication>
-          <SetupWizard />
-        </MarketplaceApplication>
-      </Suspense>
-    </>
-  );
+    return (
+        <>
+            <Suspense fallback={<div>Loading...</div>}>
+                <MarketplaceApplication>
+                    <TenantCredentialsProvider>
+                        <Preferences />
+                    </TenantCredentialsProvider>
+                </MarketplaceApplication>
+            </Suspense>
+        </>
+    );
 }
 
 export default Page;
